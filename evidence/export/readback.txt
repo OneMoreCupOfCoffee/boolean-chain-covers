@@ -1,0 +1,125 @@
+def Review.coverSize (a._@._internal._hyg.0 n : Nat) : Nat :=
+  InfSet.sInf
+    (Set.ofPred
+      (fun (k : Nat) =>
+      Exists
+        (fun (family : Finset (Finset (Finset (Fin n)))) =>
+        And
+          (forall (chain : Finset (Finset (Fin n))),
+          Membership.mem family chain → (forall (A : Finset (Fin n)),
+          Membership.mem chain A → (forall (B : Finset (Fin n)),
+          Membership.mem chain B → Or (LE.le A B) (LE.le B A))))
+          (And
+            (forall (flag : Fin a._@._internal._hyg.0 → Finset (Fin n)),
+            StrictMono flag → Exists
+              (fun (chain : Finset (Finset (Fin n))) =>
+              And (Membership.mem family chain)
+                (forall (j : Fin a._@._internal._hyg.0), Membership.mem chain (flag j))))
+            (Eq (Finset.card family) k)))))
+
+def Review.largestLayer (a._@._internal._hyg.0 n : Nat) : Nat :=
+  SupSet.sSup
+    (Set.ofPred
+      (fun (k : Nat) =>
+      Exists
+        (fun (gaps : Fin (HAdd.hAdd a._@._internal._hyg.0 (OfNat.ofNat 1)) → Nat) =>
+        And
+          (Eq
+            (Finset.sum Finset.univ
+              (fun (j : Fin (HAdd.hAdd a._@._internal._hyg.0 (OfNat.ofNat 1))) => gaps j)) n)
+          (And
+            (forall (j : Fin (HAdd.hAdd a._@._internal._hyg.0 (OfNat.ofNat 1))),
+            LT.lt (OfNat.ofNat 0) (Fin.val j) → LT.lt (Fin.val j) a._@._internal._hyg.0 → LT.lt
+              (OfNat.ofNat 0) (gaps j)) (Eq (Nat.multinomial Finset.univ gaps) k)))))
+
+def Review.question :
+  Sort 0 :=
+  forall (r : Nat),
+  LE.le (OfNat.ofNat 2) r → Filter.Tendsto
+    (fun (n : Nat) => HDiv.hDiv (Nat.cast (Review.coverSize r n)) (Nat.cast (Review.largestLayer r n)))
+    Filter.atTop (nhds (OfNat.ofNat 1))
+
+def Review.unindexedSize (a._@._internal._hyg.0 n : Nat) : Nat :=
+  InfSet.sInf
+    (Set.ofPred
+      (fun (k : Nat) =>
+      Exists
+        (fun (family : Finset (Finset (Finset (Fin n)))) =>
+        And
+          (forall (chain : Finset (Finset (Fin n))),
+          Membership.mem family chain → (forall (A : Finset (Fin n)),
+          Membership.mem chain A → (forall (B : Finset (Fin n)),
+          Membership.mem chain B → Or (LE.le A B) (LE.le B A))))
+          (And
+            (forall (P : Finset (Finset (Fin n))),
+            Eq (Finset.card P) a._@._internal._hyg.0 → (forall (A : Finset (Fin n)),
+              Membership.mem P A → (forall (B : Finset (Fin n)),
+              Membership.mem P B → Or (LE.le A B) (LE.le B A))) →
+            Exists
+              (fun (chain : Finset (Finset (Fin n))) => And (Membership.mem family chain) (LE.le P chain)))
+            (Eq (Finset.card family) k)))))
+
+def Review.unindexedQuestion :
+  Sort 0 :=
+  forall (r : Nat),
+  LE.le (OfNat.ofNat 2) r → Filter.Tendsto
+    (fun (n : Nat) => HDiv.hDiv (Nat.cast (Review.unindexedSize r n)) (Nat.cast (Review.largestLayer r n)))
+    Filter.atTop (nhds (OfNat.ofNat 1))
+
+theorem Review.coverage_iff :
+  forall {r n : Nat} (family : Finset (Finset (Finset (Fin n)))),
+  Iff
+    (forall (flag : Fin r → Finset (Fin n)),
+    StrictMono flag → Exists
+      (fun (chain : Finset (Finset (Fin n))) =>
+      And (Membership.mem family chain) (forall (j : Fin r), Membership.mem chain (flag j))))
+    (forall (P : Finset (Finset (Fin n))),
+    Eq (Finset.card P) r → (forall (A : Finset (Fin n)),
+      Membership.mem P A → (forall (B : Finset (Fin n)),
+      Membership.mem P B → Or (LE.le A B) (LE.le B A))) →
+    Exists (fun (chain : Finset (Finset (Fin n))) => And (Membership.mem family chain) (LE.le P chain))) :=
+  _
+
+theorem Dasef.FlagLimit.explicit_ratio (r : Nat) (hr : LE.le (OfNat.ofNat 2) r) :
+  Filter.Tendsto
+    (fun (n : Nat) =>
+    HDiv.hDiv
+      (Nat.cast
+        (InfSet.sInf
+          (Set.ofPred
+            (fun (k : Nat) =>
+            Exists
+              (fun (Q : Finset (Finset (Finset (Fin n)))) =>
+              And
+                (forall (chain : Finset (Finset (Fin n))),
+                Membership.mem Q chain → (forall (A : Finset (Fin n)),
+                Membership.mem chain A → (forall (B : Finset (Fin n)),
+                Membership.mem chain B → Or (LE.le A B) (LE.le B A))))
+                (And
+                  (forall (f : Fin r → Finset (Fin n)),
+                  StrictMono f → Exists
+                    (fun (C : Finset (Finset (Fin n))) =>
+                    And (Membership.mem Q C) (forall (i : Fin r), Membership.mem C (f i))))
+                  (Eq (Finset.card Q) k)))))))
+      (Nat.cast
+        (SupSet.sSup
+          (Set.ofPred
+            (fun (k : Nat) =>
+            Exists
+              (fun (m : Fin (HAdd.hAdd r (OfNat.ofNat 1)) → Nat) =>
+              And (Eq (Finset.sum Finset.univ (fun (i : Fin (HAdd.hAdd r (OfNat.ofNat 1))) => m i)) n)
+                (And
+                  (forall (i : Fin (HAdd.hAdd r (OfNat.ofNat 1))),
+                  LT.lt (OfNat.ofNat 0) (Fin.val i) → LT.lt (Fin.val i) r → LT.lt (OfNat.ofNat 0) (m i))
+                  (Eq (Nat.multinomial Finset.univ m) k)))))))) Filter.atTop (nhds (OfNat.ofNat 1)) :=
+  _
+
+theorem Review.certified : And Review.question Review.unindexedQuestion := _
+
+axiom Quot.sound.{u} {α : Sort u} {r : α → α → Sort 0} {a b : α} :
+  r a b → Eq (Quot.mk r a) (Quot.mk r b)
+
+axiom propext {a b : Sort 0} : Iff a b → Eq a b
+
+axiom Classical.choice.{u} {α : Sort u} : Nonempty α → α
+

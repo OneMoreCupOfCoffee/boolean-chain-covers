@@ -1,0 +1,1745 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[letterpaper,margin=1.08in,headheight=14pt,headsep=17pt]{geometry}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype,xcolor,booktabs}
+\definecolor{ink}{HTML}{113858}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+  pdftitle={Covering fixed-length chains in the Boolean lattice at the balanced bound},
+  pdfauthor={Nicholas Beauchamp}]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\numberwithin{equation}{section}
+\newcommand{\lean}[1]{{\small\ttfamily\color{ink}\detokenize{#1}}}
+\newcommand{\repo}{https://github.com/OneMoreCupOfCoffee/boolean-chain-covers}
+\newcommand{\src}[2]{\href{\repo/blob/v1/#1}{\lean{#2}}}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{1pt}
+\raggedbottom
+\clubpenalty=9500
+\widowpenalty=9500
+\displaywidowpenalty=9500
+\allowdisplaybreaks[1]
+\title{\vspace{-2em}\color{ink}\bfseries Covering fixed-length chains in the Boolean lattice\\at the balanced bound}
+\author{\href{https://orcid.org/0009-0003-4940-3863}{Nicholas Beauchamp}}
+\date{\small Preprint v1\quad\textbullet\quad 18 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+A permutation of $[n]$ covers a chain of subsets if each set is an
+initial segment of that permutation. Let $N(n,r)$ be the minimum
+number of permutations needed to cover every strict $r$-term chain.
+For any prescribed sequence of sizes, a permutation covers just one
+such chain. Write $M(n,r)$ for the largest number of chains with
+the same sequence of sizes. We prove that $N(n,r)/M(n,r)\to1$ for
+each fixed $r\ge2$ as $n\to\infty$, answering Question~4.1 of Nagy
+and Patkós. Our direct Boolean proof groups chains into products
+of pieces of symmetric chains. Within each class of products we
+construct a random family that fits one permutation. For fixed
+auxiliary parameters its size stays bounded as $n$ grows, and the
+conditional probability of including one product given another tends
+uniformly to zero. This permits rounding a weighted cover with vanishing
+relative loss. We bound the cost of exceptional chains separately.
+The limit is formalized in Lean~4.
+
+\end{abstract}
+
+\section{The covering problem}\label{sec:intro}
+
+Consider the ordering $4,1,6,2,3,5$ of $[6]$. Cutting it after the
+second and fourth positions gives
+$\{1,4\}\subsetneq\{1,2,4,6\}$. Move the first cut one position
+to the left and the same ordering gives
+$\{4\}\subsetneq\{1,2,4,6\}$. At positions two and four, however,
+this ordering can give only the first pair. There are
+$\binom64\binom42=90$ pairs with those two sizes. Covering them
+requires at least 90 orderings.
+
+How many extra orderings do we need to cover pairs of every size?
+We show that the extra cost, relative to the largest of these counting
+bounds, tends to zero as $n$ grows. The same conclusion holds for
+any fixed number of cuts.
+
+Let $[n]=\{1,\ldots,n\}$ and $1\le r\le n+1$.
+An \emph{$r$-flag} is a sequence
+$A_1\subsetneq\cdots\subsetneq A_r$ of subsets of $[n]$.
+A chain is any collection of subsets totally ordered by inclusion.
+It covers the flag when it contains all $r$ members. Following
+Nagy and Patkós~\cite[Definition 1.1]{np}, write $N(n,r)$ for the least number of
+chains that suffice to cover every such flag. We allow $A_1=\varnothing$
+and $A_r=[n]$. Each covering chain extends to a maximal one by ordering
+its successive differences, including the two end differences.
+We may therefore count permutations. Different flags can use different
+permutations. All the sets in one flag must be prefixes of the same
+permutation, where we regard a prefix as a set.
+
+Write $q=r+1$. A flag of profile $a=(a_0,\ldots,a_r)$ has successive
+difference sizes
+\[
+ |A_1|,\ |A_2\setminus A_1|,\ldots, |A_r\setminus A_{r-1}|,\ n-|A_r|.
+\]
+The \emph{layer} of flags with this profile contains $\binom{n}{a_0,\ldots,a_r}$ flags. Every
+permutation meets that layer once, so
+\begin{equation}\label{eq:lower}
+ N(n,r)\ge M(n,r):=
+ \max_{\substack{a_i\ge0,\ \sum_i a_i=n\\a_i>0\ (1\le i<r)}}
+ \frac{n!}{\prod_{i=0}^r a_i!}.
+\end{equation}
+Put one unit in each interior part and the remaining $n-r+1$
+units in the first part. This gives a feasible profile even at
+$n=r-1$, where it is unique. In that case $M(n,n+1)=n!$.
+All $n!$ permutations together cover every flag, so
+$N(n,n+1)=n!$ as well.
+
+When two parts differ by at least two, moving a unit from the larger
+part $i$ to the smaller part $j$ multiplies the coefficient by
+$a_i/(a_j+1)>1$.
+For $n\ge q$, a balanced profile is admissible. Thus $M=M(n,r)$
+is also the maximum over all profiles allowing empty differences.
+Writing $n=qm+e$, $0\le e<q$, gives
+$M=n!/((m!)^{q-e}((m+1)!)^e)$.
+
+\begin{theorem}\label{thm:main}
+For each fixed integer $r\ge2$,
+\[
+             \lim_{n\to\infty} \frac{N(n,r)}{M(n,r)}=1.
+\]
+\end{theorem}
+
+In the opening example, 90 orderings do suffice. Nagy and
+Patkós~\cite[Section 2.6]{np} report $N(6,2)=M(6,2)=90$, but also
+$N(5,2)=31$ and $M(5,2)=30$. Exact equality can therefore fail.
+We give no rate of convergence.
+
+\subsection{Where the difficulty lies}
+
+For $r=1$ a symmetric chain decomposition gives the exact
+middle-layer bound~\cite{btk}. For fixed $r\ge2$, Nagy and
+Patkós~\cite[Theorem 1.4]{np} obtained the upper factor
+$(r/2+o(1))\log n$ over~\eqref{eq:lower}. Their Question~4.1 asks for
+the factor $1+o(1)$. Theorem~\ref{thm:main} gives this factor. Together with the
+classical case, it proves their Conjecture~1.3. We leave aside the
+regime where $r$ is close to $n$.
+
+The fractional problem already has value $M$. Indeed, distribute
+total weight $M$ uniformly over all permutations. A flag in a layer
+of size $L$ receives weight $M/L\ge1$. Conversely, sum the covering
+constraints over a largest layer. Each chain meets at most one flag
+in the layer, so the total weight is at least $M$. In the covering
+hypergraph, a permutation is incident with $\binom{n+1}{r}$ flags.
+The size of a covering set therefore grows with $n$. The general rounding
+bound of Lovász~\cite{lovasz} allows a logarithmic loss here. A theorem of Kahn, in the form recorded by Kahn and
+Kayll~\cite[Theorem 1.2]{kk}, gives near-optimal rounding at bounded
+edge size and small pair weights. Applying it here requires changing
+what counts as a vertex and arranging which vertices can be selected
+together.
+
+Our vertices will be products of chain pieces, each of which may
+already contain many flags. With $K$ fixed, a random edge will contain
+at most $K^r$ vertices even as $n$ grows. One permutation must witness
+the entire edge. Each vertex needs enough weight. In addition, given
+that a vertex is selected, the conditional probability of selecting
+any specified second vertex must tend uniformly to zero. To obtain enough weight at a vertex, we count the ways to reach
+it by reversing changes in a word. To control pairs we reserve
+marked sites. A transition between two prescribed vertices requires
+a particular marked site to be among a few chosen from a large set.
+
+\paragraph{Relation to the companion paper.}
+The classification in~\cite{graded} includes Theorem~\ref{thm:main}
+as the case of the two-element chain $0<1$. Indeed, identify a binary
+vector with its set of ones. The interval condition there is satisfied
+by sending one unit of flow from $1$ to $0$ and using zero flow on
+singleton intervals. The two papers thus give the same Boolean
+conclusion. Both use products of chain pieces, a count of earlier
+configurations and rounding. The proof here uses
+symmetric chains in Boolean cubes. When several cuts select the
+same group of sites, we synchronize their bands and count their
+contribution directly. The accompanying formal proof states the limit
+in terms of chains of subsets and multinomial coefficients.
+
+\subsection{Words, parameters and proof plan}
+
+Encode a flag by a word $x\in\{0,\ldots,r\}^n$ in which the sites carrying
+letter $i$ are in difference $i$. Its cut at $j$ is
+$\{u:x_u<j\}$ and its rank is $R_j(x)=|\{u:x_u<j\}|$, $1\le j\le r$.
+Sorting the sites by letter gives a witnessing permutation.
+Our cut $j$ is cut $j-1$ in the zero-based formalization.
+
+We work with all words, so consecutive cuts may agree.
+This leaves the covering requirement unchanged for $r\le n+1$.
+Indeed, delete repeated sets from the cuts and extend the remaining
+chain to a maximal one. It has $n+1$ members, so we can add enough
+of them to obtain a strict $r$-flag containing every original cut.
+Any ordering covering that flag realizes the word. Conversely every
+strict flag gives a word by the encoding above. This argument works
+for each family of permutations separately. Beyond the stated range
+the empty family covers all strict flags vacuously but covers no word.
+
+Fix $\gamma>0$ and put $\delta=\min(\gamma/10,1/4)$. We seek at most
+$(1+\gamma)M$ permutations. The choice of parameters is
+\[
+ (r,\delta)\quad\longrightarrow\quad T\quad\longrightarrow\quad K
+            \quad\longrightarrow\quad n .
+\]
+First choose $T$ so that ranks outside a central region can be covered
+for $\delta M$. The argument in Section~\ref{sec:outer} uses an auxiliary
+layout fixed before this choice. Subdivide the central region into
+$K$ bands per coordinate. Choose $K$ sufficiently large for the bounds that improve with $K$.
+With $K$ now fixed, take $n$ sufficiently large for the remaining
+estimates.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{.27\linewidth}p{.65\linewidth}@{}}
+\toprule
+Section & Contribution to the proof\\
+\midrule
+\ref{sec:central}. Local counts & At most $\delta M$ permutations for exceptions and a lower bound on the probability of selecting each remaining tile.\\[3pt]
+\ref{sec:joint}. Joint experiment & One law per partition with a common permutation, equal marginals and small pair probabilities.\\[3pt]
+\ref{sec:rounding}. Rounding & Permutations covering the retained tiles at a cost close to that of the weighted cover.\\[3pt]
+\ref{sec:outer}. Exterior & A budget $\delta M$ outside the grid, uniform for all sufficiently large $K$.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+The construction assigns each cut to one of $B=\lceil K^{5/4}\rceil$
+groups of sites. Cuts assigned to the same group form a class.
+For a partition $c$ of the $r$ cuts into $d$ classes put
+\[
+ p_c=\frac{(B)_d K^{r-d}}{B^r},
+ \qquad (B)_d=B(B-1)\cdots(B-d+1).
+\]
+There are $(B)_d$ assignments of distinct labels to the classes.
+For $d=r$ we have $p_c\le1$. Otherwise $p_c\le (K/B)^{r-d}
+\le K^{-1/4}$. With only finitely many partitions,
+$\sum_c p_c\le1+\delta$ for all sufficiently large $K$. For instance
+when $r=2$ the sum is $(1-1/B)+K/B$. The two terms have a simple interpretation. When the two cuts
+use different groups of sites, they can visit $K^2$ pairs of bands.
+When they share a group they visit only $K$ pairs, so the cost per
+assignment grows by a factor of $K$. The weight $1/B$ of shared
+assignments is small enough to absorb this loss.
+
+Theorem names in typewriter font link to the corresponding Lean
+declarations. We usually omit the common namespace \lean{Dasef}.
+These links locate the quantified bounds behind the asymptotic
+estimates.
+
+Section~\ref{sec:formal} describes the scope of verification and
+the substantial role of AI in developing the proof and manuscript.
+
+\section{The central cells and the cost of a tile}\label{sec:central}
+
+For a single cut, a symmetric chain decomposition turns many adjacent ranks
+into a covering problem on just one rank. To extend this idea to several
+cuts, we vary the cuts on disjoint sets of
+sites. A product of chain pieces, called a \emph{tile}, then fits on one
+permutation. The harder step is to use that permutation again in other
+cells. For this we need the motion of each cut to reveal which sites it
+is using. A small set of marked sites records this information in the word
+itself.
+
+\subsection{Cells, blocks and markers}
+
+Write the letters as \(0,\ldots,r\), so cut \(j=1,\ldots,r\) has rank
+\(R_j(x)=|\{i:x_i<j\}|\). Changing \(j\) to \(j-1\) increases just
+\(R_j\) by one. Fix \(T>0\) and \(0<\delta<1\). All assertions below
+about sufficiently large parameters mean first all sufficiently large
+\(K\), then all sufficiently large \(n\) for each such \(K\). Put
+\[
+ \ell_j=\left\lfloor jn/q-T\sqrt n\right\rfloor,\quad
+ h=\left\lfloor 2T\sqrt n/K\right\rfloor,\quad w=h-1.
+\]
+In cell \(t\in\{0,\ldots,K-1\}^r\) the ranks are
+\(R_j=\ell_j+t_jh+u_j\), \(0\le u_j\le w\). These cells partition the
+central box. Let \(L_t\) be the size of the layer \(u=0\), so \(L_0\)
+refers to the lower corner of the whole box. To pass through one band
+and on to the next, the cut makes \(w\) ordinary moves and one marker
+move. Keeping the distinction between \(w\) and \(h\) will matter when
+we undo the ordinary moves.
+
+For the layout put
+\[
+\begin{aligned}
+ B&=\lceil K^{5/4}\rceil,& S&=\lceil n^{3/5}\rceil,& m&=B\,r!\,S,\\
+ s&=\lfloor n^{9/10}\rfloor,&
+ b&=\left\lfloor\frac{n-rs}{rB}\right\rfloor .
+\end{aligned}
+\]
+Two scale choices explain the construction. Since \(B/K\to\infty\),
+each \(p_c\) for \(d<r\) tends to zero. At the same time
+\(w/\sqrt b=O_{r,T}(K^{-3/8})\) for large \(n\).
+Also \(S\) grows faster than the width, allowing many orientations
+to be tested, while \(s/m\) grows at fixed \(K\), leaving many sites
+with any required residue.
+
+Reserve disjoint marker regions \(U_j\) of \(s\) sites each. Make \(B\)
+groups of \(r\) ordinary blocks of \(b\) sites each. The remaining sites
+stay fixed. Within each \(U_j\), assign residues \(z_i\) modulo \(m\)
+with multiplicities differing by at most one. Write \(U_{j,z}\) for the
+sites of residue \(z\) there. Define
+\[
+ H_j(x)=\sum_{\substack{i\in U_j\\ x_i<j}}z_i\pmod m .
+\]
+Fix a bijection from the residues to triples consisting of a group, a
+permutation of its \(r\) blocks and a seed in \(\{1,\ldots,S\}\).
+Decode \(H_j(x)\) as \((g_j,\pi_j,e_j)\).
+
+Equality of the \(g_j\) partitions the cuts into classes. In each class,
+the least cut is the leader. If the class in increasing order is
+\(j_1,\ldots,j_a\), give \(j_i\) block \(\pi_{j_1}(i)\) in their common
+group. Each cut keeps its own seed. Thus the \(r\) selected blocks are
+distinct, even when groups coincide. Editing ordinary blocks cannot
+change this assignment.
+
+\subsection{How a cell is tiled}
+
+In the block selected for cut \(j\), only the sites carrying \(j-1\)
+or \(j\) are free. Their number is \(f_j\). A subset of these sites
+specifies where to put \(j-1\), with \(j\) on the others. Reset every free
+site to \(j\). Call the resulting word, together with its cell, a
+\emph{skeleton}. It determines the selected blocks and the free sites.
+If the observed number of smaller letters in the block was \(a_j\),
+the allowable subset sizes are
+\[
+ [k_j,k_j+w],\qquad k_j=a_j-u_j.
+\]
+Indeed \(k_j\) is the difference between \(\ell_j+t_jh\) and the rank
+of the reset word at cut \(j\). This shows why two observations giving
+the same skeleton give the same bands. We use only skeletons arising
+from regular words, defined below. Their bands are feasible. All fills
+within those bands are included, even when the fill itself is irregular.
+
+Recall the elementary symmetric chain construction on \(f\) sites.
+Begin with the chain consisting of the empty set on zero sites.
+When adjoining a site \(v\) to \(f\) sites, extend each chain
+\(A_i,\ldots,A_{f-i}\) by \(A_{f-i}\cup\{v\}\). Make a second chain
+from \(A_i\cup\{v\},\ldots,A_{f-i-1}\cup\{v\}\) when nonempty.
+These chains partition the enlarged cube and again have endpoint ranks
+summing to its dimension. In the band \([k,k+w]\) every nonempty
+intersection with a chain passes through the rank
+\[
+ p=\max\{k,\min\{k+w,\lfloor f/2\rfloor\}\}.
+\]
+Consequently the number of pieces equals
+\(C(f,k)=\binom fp=\max_{k\le i\le k+w}\binom fi\).
+A piece need not reach either end of the band. For instance, the band
+\(1,2,3\) in the four-cube has six pieces, two of which consist of a
+single set of size two.
+
+A fixed table gives an ordering of the sites for every block, cut and
+seed. We call the chosen ordering an \emph{orientation}. Restrict the ordering to the free sites and use it to transport
+the symmetric decomposition. One piece for each cut gives a tile.
+For a skeleton write
+\[
+ P_*=\prod_j C(f_j,k_j),\qquad L_*=\prod_j\binom{f_j}{k_j}.
+\]
+These count its tiles and its words at the low corner respectively.
+From any member one recovers the skeleton and the piece in every
+coordinate. Thus distinct tiles are disjoint. Within a tile, the prefix
+sets at a given cut form a chain, and every set at a smaller cut is
+contained in every set at a larger one. The latter follows since a free
+site varies between consecutive letters at just one cut. Ordering the
+successive differences of this nested family realizes the whole tile
+on one permutation. The formal ingredients are
+\src{proof/ChainBand.lean\#L231}{Chains.Band.meeting_count}, \src{proof/CentralCell.lean\#L38}{Central.make} and
+\src{proof/CentralTiles.lean\#L73}{Central.covers}.
+
+\subsection{Schedules that can revisit the grid}
+
+Fix a partition \(c\) of the cuts into \(d\) classes. Draw a schedule
+\(\sigma\) as follows. In each class the leader keeps the band labels
+\(0,\ldots,K-1\). Each other cut \(j\) independently permutes these
+labels uniformly, with \(s_j(a)\) the new label of local band \(a\).
+Take \(s_j\) to be the identity for leaders. A \emph{slot} is a class
+and a new label. Assign the \(dK\) slots to groups by one uniform
+injection, possible since \(B\ge rK\) eventually. Draw a uniform block
+permutation and a uniform seed independently at every cut and local
+band, independently also of the preceding choices.
+
+At band \(a\) of cut \(j\) let \(h_j(a)\) encode the group of its slot,
+its own permutation there and its own seed. At a common slot, the
+leader's permutation assigns distinct blocks as above. In particular
+all \(rK\) assigned blocks are distinct. If one slot is specified in
+each class, the \(r\) simultaneous residues decode exactly the intended
+blocks and seeds. For example, two cuts sharing a group can visit only
+\(K\) synchronized pairs of bands in this schedule. Two cuts in different
+classes can visit all \(K^2\) pairs. The cost of sharing a group enters
+through the following probability.
+
+For a word \(x\) in cell \(t\) whose group tuple has partition \(c\),
+agreement requires the labels \(s_j(t_j)\) to coincide within classes
+and \(h_j(t_j)=H_j(x)\) for all \(j\). Its probability is
+\begin{equation}\label{eq:central-agree}
+ W_c=K^{d-r}\frac{1}{(B)_d}\left(\frac Bm\right)^r .
+\end{equation}
+Each follower contributes \(1/K\), the prescribed groups on the \(d\)
+current slots cost \(1/(B)_d\), and the prescribed permutation and seed
+at each cut cost \(1/(r!S)\). Given agreement, the remaining slots
+are uniformly injected into the \(B-d\) remaining groups, by counting
+completions. The unused permutation and seed entries retain their
+product law. See \src{proof/MixSchedule.lean\#L48}{Mix.agreement} for the probability,
+\src{proof/MixMasked.lean\#L67}{Mix.full_average} for conditioning and \src{proof/MixSchedule.lean\#L59}{Mix.marker_price}
+for the resulting constant.
+The unconditioned schedule law is common to all tiles in the partition. A disagreement
+contributes zero.
+
+\begin{proposition}[Central estimate]\label{prop:central}
+For the parameters above, one can fix a single orientation table and
+cover the central box by at most \(\delta M\) exceptional permutations
+together with disjoint retained tiles. Each retained tile contains a
+regular word. For each such word \(x\), let \(c\) be the equality
+partition of its group tuple, with \(d\) classes. Under the
+unconditioned schedule law for this \(c\), the local designation
+probability defined below satisfies
+\[
+ \mathbb E_\sigma P(x\mid\sigma)\ \ge\
+ \frac{(1-\delta) B^r}{M K^{r-d}(B)_d}=\frac1{D_c},
+ \qquad D_c=\frac{M p_c}{1-\delta},\qquad
+ p_c=\frac{(B)_d K^{r-d}}{B^r}.
+\]
+\end{proposition}
+
+This is a marginal estimate. The next section realizes these estimates
+on common paths. The proof here has three parts. We first count ways
+to reach a fixed tile, then show that earlier bands usually admit enough
+reverse moves, and finally bound the number of tiles lost at the current
+bands.
+
+\subsection{Counting a completed designation}
+
+Suppose \(\sigma\) agrees with the target \(x\). Start uniformly among
+the \(I_\sigma\) words at ranks \(\ell_j\) having
+\(H_j=h_j(0)\) for all \(j\). In the transition from band \(a\) to
+\(a+1\) of cut \(j\), change one uniformly chosen site bearing \(j\)
+to \(j-1\) in row \(U_{j,h_j(a+1)-h_j(a)}\). This advances the marker to
+its required value. In every ordinary block of the schedule, use the
+free sites and smaller-letter count \(k\) of the start to form the
+band \([k,k+w]\). Resample the smaller-letter sets as follows.
+\begin{enumerate}
+ \item Choose a piece uniformly among the \(C(f,k)\) pieces in the
+ band, oriented by the specified seed.
+ \item Choose a uniform \(k\)-subset of its first set and a uniform
+ \((k+w)\)-superset of its last set, independently given the piece.
+\end{enumerate}
+This replaces the initial subset by the lower endpoint while preserving its size. All block
+draws are independent given the start. An impossible move anywhere,
+including after the target, gives no designation. Its probability
+remains in the experiment.
+
+Compare each local band \(a\) with \(t_j\) at its own cut. For \(a<t_j\)
+we require the upper endpoint seen in \(x\), for \(a>t_j\) its lower
+endpoint, and for \(a=t_j\) the piece containing its subset. Require
+also that the start and target have identical active sites (those
+bearing the two movable letters) in every scheduled block and marker
+row, that their frozen letters agree and that the target marker sets
+are reached. In the current block with initial count \(k\), the target
+must have \(k+u_j\) smaller letters. It prescribes the piece but
+neither endpoint, allowing pieces that miss the low rank.
+Let \(P(x\mid\sigma)\) be the probability of these requests and
+completion, set to zero on disagreement.
+
+Index the scheduled blocks by \(i=(j,a)\). From \(x\) one reads
+\(f_i\) and recovers \(k_i\) by subtracting \(w,u_j,0\), respectively,
+from the observed smaller-letter count in earlier, current and later
+blocks. Let \(p_i\) be the probability of the block request above.
+At marker row \(\nu=(j,z)\), write \(A_\nu,B_\nu\) for the observed
+counts of \(j-1,j\), and \(v_\nu\) for the number of preceding moves
+there. For feasible bands and sufficient marker counts in both
+directions we obtain
+\begin{equation}\label{eq:central-exact}
+ P(x\mid\sigma)=
+ \frac1{I_\sigma}
+ \prod_\nu\frac{\binom{A_\nu}{v_\nu}}{\binom{B_\nu+v_\nu}{v_\nu}}
+ \prod_i\left[\binom{f_i}{k_i}p_i\right].
+\end{equation}
+Indeed there are \(\binom{A_\nu}{v_\nu}\) choices of which observed
+smaller letters were changed. In the resulting start the prescribed
+set must be chosen from \(B_\nu+v_\nu\) sites without replacement.
+Future choices integrate to one when feasible. Each ordinary block
+admits all \(\binom{f_i}{k_i}\) starting subsets, since it is redrawn.
+Each combination restores the initial ranks because the reduction at
+cut \(j\) is \(t_jw+u_j+t_j=t_jh+u_j\). The marker increments telescope
+to \(h_j(t_j)-h_j(0)\). Thus there is no further compatibility factor.
+The denominator counts the whole initial fibre, including incompatible
+starts. See \src{proof/WordExperiment.lean\#L89}{Realization.designation}.
+
+\subsection{Uniform estimates before fixing a target}
+
+Put \(y=n^{1/20}\), \(\beta=y^{-1/2}\), \(\rho=1-4q/y\) and
+\(\eta=\delta/3\). We record three estimates that allow the seed
+averages in \eqref{eq:central-exact} to be taken separately.
+
+\paragraph{Initial fibres.}
+Uniformly in the prescribed residues, at fixed \(K\),
+\begin{equation}\label{eq:central-fibre}
+ I_\sigma=(1+o_n(1))L_0/m^r.
+\end{equation}
+To see this, partition the sites into the marker regions and a single
+remaining row. Condition on the counts of all letters in each row. Arrangements
+within the rows are then independent. At cut \(j\) the marked subset
+\(\{i\in U_j:x_i<j\}\) is uniform given its size \(k+1\).
+Except with probability
+\(O(e^{-c_0s})\), these sizes are bounded away from both \(0\) and \(s\)
+as fractions of \(s\), by the hypergeometric tail bound and the initial
+ranks. Here and below positive constants in decay estimates may depend
+on \(r,T\).
+
+Expose the marked sites in uniformly random order. The first \(k\)
+form a uniform \(k\)-subset of \(U_j\). Given this subset, the last
+site is uniform on its complement (\src{proof/MarkerHash.lean\#L47}{MarkerHash.last_site}).
+The first \(k\) sites determine the residue needed from the last one.
+For each residue the number still
+available has mean \(D+O(1)\), where \(D=(s-k)/m\). With
+\(\alpha=1/y\), the probability that \emph{any} count lies outside
+\([(1-\alpha)D,(1+\alpha)D]\) is at most
+\(2m\exp(-c_1\alpha^2D)\) eventually. For completeness, for a uniform
+\(l\)-subset of \(s\) sites and a fixed subset of size \(a\), its
+intersection size \(X\) satisfies
+\[
+ \Pr(X\ge H)\le
+ \frac{\binom at\binom{s-t}{l-t}}{\binom Ht\binom sl}
+ \le\left(\frac{al}{(H+1-t)(s+1-t)}\right)^t
+\]
+by counting \(t\)-subsets in the intersection. Here \(1\le t\le\min\{l,a,H\}\). Use this on the unused
+and exposed parts of each residue class, with \(t=\lfloor\alpha D/4\rfloor\).
+The first bad integer threshold exceeds the corresponding mean by
+at least \(\alpha D-1\). The denominator factor \(H+1-t\) therefore
+exceeds the mean by at least \(3\alpha D/4\), while \(al/(s+1-t)\)
+exceeds it by at most \(2t\). Both means are \(O(D)\).
+This proves the asserted exponential bound. Since
+\(D=\Theta_K(n^{3/10})\), the error is \(o(1/m)\). Even if the required residue depends on the exposed sites, its
+conditional probability on the good event lies between
+\((1-\alpha)/m\) and \((1+\alpha)/m\). The last-site
+probability is consequently \((1+o_n(1))/m\), uniformly. Multiplying
+conditionally and using \(m^r e^{-c_0s}=o(1)\) proves
+\eqref{eq:central-fibre}. We write \(\kappa_n L_0/m^r\) for a uniform
+upper bound, \(\kappa_n\to1\). See \src{proof/MarkerRate.lean\#L197}{MarkerRate.hash_central}
+and \src{proof/Stamp.lean\#L46}{Stamp.normalize}.
+
+\paragraph{Regular counts.}
+On each ordinary block and each \(U_{j,z}\), require every letter
+count in a row of size \(l\) to be at least \((1-1/y)l/q\).
+Each row has at least \(y^3\) sites eventually. For the uniform law on
+all \(q^n\) words the binomial lower tail bounds the failure probability
+per test by \(\exp(-l/(4qy^2))\). Since the rows are disjoint and
+\(q^n\le(n+1)^q M\), the number of failing words is at most
+\(nq(n+1)^q e^{-y/(4q)}M\le\eta M\).
+
+On a passing word each count differs from \(l/q\) by at most \(l/y\),
+by summing the other lower bounds. On ordinary blocks, eventually
+\(w\le b/(4q)\) and all counts lie within a tenth of \(b/q\).
+Hence every reconstructed band satisfies
+\[
+ b\le 4qf,\qquad f\le4k,\qquad 4(k+w)\le3f .
+\]
+For example \(k\) and \(f-k-w\) are both at least \(0.65b/q\),
+while \(f/4\le0.55b/q\). On marker rows, \(K\le l/y\) eventually.
+Both letters can supply all requests, even if a residue repeats.
+In each falling factorial ratio in \eqref{eq:central-exact} the
+individual factors are at least
+\((1-2q/y)/(1+2q/y)\ge\rho\).
+This gives the lower bound \(\rho^{rK}\) for the marker product
+(\src{proof/Gross.lean\#L27}{Gross.count}, \src{proof/StockStamp.lean\#L59}{Stock.actual}).
+
+\paragraph{One orientation table.}
+For a specified upper or lower endpoint, multiply its probability by
+the size of its rank. Under a uniform ordering of the free sites the
+mean of this normalized probability is one, by symmetry. For every
+ordering it is at most \(w+1\). Indeed, fixing the last occupied rank
+\(a\) of a piece, a specified upper set of size \(u=k+w\) contains at
+most \(\binom ua\) candidate last sets, each belonging to one piece.
+Their normalized contribution is bounded by
+\[
+ \frac{\binom fu\binom ua}{C(f,k)\binom{f-a}{u-a}}
+ =\frac{\binom fa}{C(f,k)}\le1 .
+\]
+Sum over \(a\). Complementation gives the lower version.
+
+Draw all entries of the orientation table independently and uniformly.
+For a fixed test the \(S\) normalized values are independent. Each
+ordering restricts uniformly to the free sites. The probability of a sample
+mean below \(1-\beta\) is at most
+\(\exp(-S\beta^2/(4h))\) by the multiplicative lower tail bound after
+division by \(h=w+1\). List for each word every possible assignment
+of blocks, cuts, bands and offsets giving feasible requests. There
+are at most \(C_{r,K}h^r\) endpoint tests per word, with all assignments
+listed before drawing the table. The expected number of failing words
+is at most
+\[
+ (n+1)^q M C_{r,K}h^r \exp(-S\beta^2/(4h))\le\eta M,
+\]
+since \(S\beta^2/h\) grows at least as a positive multiple of
+\(n^{1/20}\) at fixed \(K\). Fix a table attaining this bound.
+Tests on different words may be dependent. Call a word \emph{regular}
+if it passes both this test family and the count tests. At most
+\(2\eta M\) words have been set aside. See \src{proof/OrientSelection.lean\#L47}{Orient.simultaneous}
+and \src{proof/RosterApply.lean\#L20}{Roster.select}.
+
+\subsection{The likelihood of reversing earlier moves}
+
+Fix \(t\) and a tuple \(g\) of groups, allowing repetitions. Let
+\(c=\ker g\) be the partition by equality of the \(g_j\).
+Draw the synchronization uniformly among those satisfying
+\(s_j(t_j)=t_{j_*}\), where \(j_*\) is the leader of \(j\)'s class.
+Assign the \(d\) current slots to their prescribed groups and inject
+the remaining slots uniformly into the unused groups. In a free slot
+the earlier cuts use a uniform injection into the \(r\) blocks, since
+the leader's uniform permutation restricts to such an injection.
+A slot can contain earlier and later cuts together, and its leader
+may be among the later cuts. Include all
+\(d(K-1)\) free slots in the group injection, even those without an
+earlier cut. This law depends only on \(t\) and \(g\). We can therefore
+test it on any word, even one whose markers decode to a different
+tuple (\src{proof/MixSchedule.lean\#L33}{Mix.conditioned}, \src{proof/CensusTail.lean\#L29}{Census.raw}).
+
+Let \(a\) denote a draw of this assignment, including the synchronization.
+For each earlier block the smaller-letter count \(z\) observed in \(x\)
+is the high endpoint. The number of possible initial subsets divided by
+the number of possible high endpoints is
+\[
+ \frac{\binom f{z-w}}{\binom fz}.
+\]
+Take the ratio to be zero if \(z<w\). Write \(R_a^-(x)\) for the
+product over earlier blocks and \(\overline R(x;g)\) for its average
+over \(a\). In particular it is unchanged by editing any block of a
+group in \(g\).
+
+For a regular member \(x\) of a tile, take \(g\) to be its decoded
+tuple. Condition on agreement and expose the synchronization, the
+entire group injection and all block permutations, including the
+placements of later cuts. The noncurrent seeds are still independent
+and uniform. Their values can affect the marker histories. Therefore,
+in \eqref{eq:central-exact} first replace the marker product and the
+inverse fibre size by the lower bounds uniform in the seed vector.
+
+For a noncurrent block \(i=(j,a')\), put
+\(c_i=\binom{f_i}{k_i+w}\) if \(a'<t_j\), and
+\(c_i=\binom{f_i}{k_i}\) if \(a'>t_j\). Write \(p_i(e)\) for its
+request probability at seed \(e\). For the remaining factors the
+conditional expectation over the noncurrent seeds is
+\[
+ \mathbb E\prod_i c_i p_i
+   =\prod_i\left(\frac1S\sum_{e=1}^S c_i p_i(e)\right)
+   \ge (1-\beta)^{r(K-1)},
+\]
+where the products run over noncurrent blocks. Each request now
+depends only on its own seed and the lower bound is the orientation
+test for \(x\). Restoring the factors \(\binom{f_i}{k_i}/c_i\) gives
+exactly \(R_a^-(x)\). For a current block the request probability is
+\(1/C(f,k)\), with orientation fixed by \(x\), so the current factors
+give \(L_*/P_*\). We may now forget the unused placements and average
+over \(a\). Using \eqref{eq:central-agree} and weakening the exponent
+from \(r(K-1)\) to \(rK\),
+\begin{equation}\label{eq:central-raw}
+ \mathbb E_\sigma P(x\mid\sigma)\ \ge\
+ W_c\,\frac{m^r}{\kappa_n L_0}\,
+ \rho^{rK}(1-\beta)^{rK}\,
+ \frac{L_*}{P_*}\,\overline R(x;g).
+\end{equation}
+Here the entire assignment is averaged with its original weights.
+There has been no conditioning on feasibility. The estimate is
+\src{proof/ActualAverage.lean\#L23}{Realization.average} with the schedule law in
+\src{proof/SharedSchedule.lean\#L62}{Shared.physical_price}.
+
+The main difficulty is the last factor. An estimate of its mean
+over the layer would allow a large fraction of words to have very few
+predecessors. We need a lower tail bound for the function obtained
+by first averaging over assignments at each word. We apply the bound
+to each fixed $g$ and take a union over $g$ before reading the markers.
+
+\begin{lemma}[Earlier bands]\label{lem:central-tail}
+Put \(\theta=K^{-1/16}\). For every fixed positive integer \(A\),
+uniformly in \(t\) and in the prescribed \(g\), a uniform word \(X\)
+on the \emph{whole} low layer of cell \(t\) satisfies
+\[
+ \Pr\!\left(\overline R(X;g)<(1-\theta)L_0/L_t\right)\le K^{-A}
+\]
+for large \(K\) and then large \(n\).
+\end{lemma}
+
+\begin{proof}
+We give the discrete moment argument. In this proof \(K\) is fixed
+while \(n\) tends to infinity. Constants surviving this limit must be
+controlled as \(K\) increases.
+
+\paragraph{Changing the layer.}
+Let \(\mu\) denote the letter margin vector of the low layer, and write
+\(\mathcal L(\mu)=n!/\prod_j\mu_j!\). Tabulate letters separately in
+the \(rB\) ordinary blocks and in one extra row containing all remaining
+sites. A table \(X\) of row sizes \(n_i\) and margins \(\mu\) has mass
+\[
+ \mathcal P_\mu(X)=\frac{1}{\mathcal L(\mu)}
+                  \prod_i\frac{n_i!}{\prod_j X_{ij}!}.
+\]
+Use \(X\) also for the table of the sampled word. In an earlier block
+of cut \(j\), undoing the ordinary moves adds
+\(w(\mathbf e_j-\mathbf e_{j-1})\) to its row. Let \(d_a\) be the
+resulting array of changes and \(v\) its column sums. In particular
+\[
+ v=\sum_{j=1}^r t_jw(\mathbf e_j-\mathbf e_{j-1})
+\]
+is independent of \(a\). Direct cancellation of factorials gives
+\[
+ Y_a(X):=\frac{\mathcal P_{\mu+v}(X+d_a)}{\mathcal P_\mu(X)}
+        =\frac{L_t}{\mathcal L(\mu+v)}R_a^-(X).
+\]
+Mass at an invalid table is zero. The ranks for \(\mu+v\) are
+\(\ell_j+t_j\). At most \(rK\) further unit changes take these ranks
+to \(\ell_j\). Each corresponding multinomial ratio is
+\(1+O_{r,T,K}(n^{-1/2})\), since the counts are \(n/q+O_{r,T,K}(\sqrt n)\).
+Thus \(\mathcal L(\mu+v)/L_0\ge1-\theta/2\) eventually.
+
+\paragraph{Products of translated masses.}
+Let \(l=8A+1\) and take \(2l\) independent copies of the assignment.
+For a pair \(a,a'\) put
+\[
+ L=\frac{n}{rBq},\qquad
+ U(a,a')=\sum_{i\ {\rm ordinary}}\frac{\langle d_{a,i},d_{a',i}\rangle}L
+              -\frac{\|v\|^2}{rBL}.
+\]
+The subtraction removes the common displacement of the margins.
+For a common set \(\mathcal W\) of tables of mass \(1-o_n(1)\)
+and every \(J\subseteq\{1,\ldots,2l\}\) we claim
+\begin{equation}\label{eq:central-transport}
+ \mathbb E_X\left[{\bf1}_{\mathcal W}\prod_{i\in J}Y_{a_i}(X)\right]
+ =\exp\!\left(\sum_{\substack{i<j\\i,j\in J}}U(a_i,a_j)\right)+o_n(1).
+\end{equation}
+The error here may depend on \(K,l\). No assumption of unit mean
+for the untruncated \(Y_a\) is needed.
+
+Here are details of the truncation. In ordinary cells and margins use
+reference counts \(L\) and \(n/q\) respectively and radius \(y^{19}\),
+where \(y=n^{1/20}\). In the extra row use \((n-rBb)/q\) and radius
+\(y^{14}\). A single translation changes each cell and each margin by
+at most \(H=2rT\sqrt n\). Define \(\mathcal W\) by reducing each radius
+by \((2l+2)H\) at the initial table. Every partial translate then lies
+within the full radii, where all counts are positive for large \(n\).
+
+Write \(D_J=\sum_{i\in J}d_{a_i}\). We need the mass of the image
+of this window in each destination layer. More precisely,
+\[
+ 1-O_{K,l}(n^{-1/5})\ \le\
+ \sum_{X\in\mathcal W}\mathcal P_{\mu+|J|v}(X+D_J)\ \le\ 1 .
+\]
+The upper bound follows by injectivity. For the lower bound, in each
+layer of margins \(\mu+i v\), \(0\le i\le2l\), the ordinary cell means
+differ from \(L\) by \(O_{K,l}(n^{9/10})\) and the extra-row means
+from their reference by \(O_{K,l}(n^{2/5})\). Thus subtracting \(D_J\)
+from any destination table within \(y^{12}\) of its cell means gives
+a table in \(\mathcal W\). The hypergeometric variance bound \(O(n)\)
+and Chebyshev's inequality give exceptional mass
+\(O_{K,l}(n/y^{24})=O_{K,l}(n^{-1/5})\). Taking \(J=\varnothing\)
+also bounds the mass discarded from the original layer.
+See \src{proof/Window.lean\#L16}{Window.shift_mass} and \src{proof/LayerBound.lean\#L18}{LayerBound.transfer}.
+
+For \(F(k)=\log(k!)\), when the four arguments lie within \(R\le u/2\)
+of \(u>0\), telescoping in both directions gives
+\[
+ F(k+i+j)-F(k+i)-F(k+j)+F(k)
+   =ij/u+O(|ij|R/u^2).
+\]
+Indeed the unit second differences are logarithms
+\(\log((a+1)/a)\) between \(1/(a+1)\) and \(1/a\).
+Apply this to \(-\log\mathcal P\), using the cell terms with positive
+sign and margin terms with negative sign. The extra row does not move.
+In the remaining terms \(u\) is of order \(n\), \(|ij|=O(n)\) and
+\(R=y^{19}\), so each pair of increments gives
+\(U(a,a')+O_{K,l}(n^{-1/20})\) uniformly on all intermediate translates.
+For each new increment, telescope the
+difference between applying it after all previous increments and
+applying it at the original table, adding one mixed difference per
+previous increment. For \(X\in\mathcal W\) this gives
+\[
+ \log\frac{\mathcal P_\mu(X)\prod_{i\in J}Y_{a_i}(X)}
+               {\mathcal P_{\mu+|J|v}(X+D_J)}
+ =\sum_{\substack{i<j\\i,j\in J}}U(a_i,a_j)+O_{K,l}(n^{-1/20}).
+\]
+The exponential of the pair sum is bounded at fixed \(K,l\).
+Exponentiating and summing over the window now proves
+\eqref{eq:central-transport} by the destination mass bounds.
+The signed differences and the transport
+are formalized in \src{proof/Curvature.lean\#L125}{Curvature.radius} and \src{proof/Transport.lean\#L68}{Transport.transport}.
+
+\paragraph{Overlaps of two assignments.}
+Set \(\lambda=\theta^4=K^{-1/4}\). We show that for each fixed integer
+\(p\ge1\)
+\begin{equation}\label{eq:central-overlap}
+ \mathbb E_{a,a'}|e^{U(a,a')}-1|^p=O_{r,T,p}(\lambda^p).
+\end{equation}
+Fix \(a\) and the synchronization in \(a'\). By symmetry each allowed
+row has conditional mean change \(v/[r(B-d)]\), and each excluded
+row has zero change. Hence the conditional mean of \(U\) is
+\[
+ \frac{\|v\|^2}{rBL}\frac d{B-d}=O_{r,T}(\lambda).
+\]
+Here \(\|v\|=O_{r,T}(\sqrt n)\). Each row change divided by
+\(\sqrt L\) has norm at most \(A_0=\sqrt{2}\,w/\sqrt L
+=O_{r,T}(K^{-3/8})\).
+With \(a\) and the synchronization of \(a'\) still fixed, expose
+the group and internal placement of one free slot of \(a'\) at a time.
+The successive conditional means of \(U\) form a Doob martingale.
+To match the completions of two possible next choices, transpose
+the two group names in the remaining assignment and replace the
+current placement. This operation is reversible. At most \(2r\) rows
+change, so the possible next conditional means differ by at most
+\(4rA_0^2\). Thus, given the past, each martingale increment has
+mean zero and lies in an interval of that length. Symmetrizing with
+a conditionally independent copy and using \(\cosh u\le e^{u^2/2}\)
+bounds its conditional exponential moment at \(z\) by
+\(\exp(z^2(4rA_0^2)^2/2)\). With at most \(rK\) reveals, the sum of
+squared lengths is \(O_{r,T}(K^{-1/2})=O_{r,T}(\lambda^2)\).
+Iterating by the tower property and including the initial mean gives
+\[
+ \mathbb E e^{zU}\le
+ \exp(C_1|z|\lambda+C_2 z^2\lambda^2)
+ \quad(z\in\mathbb R),
+\]
+with constants independent of the conditioning. Hence the bound
+also holds after averaging over \(a\) and the synchronization. With
+\(|e^U-1|\le\lambda e^{|U|/\lambda}\) by convexity for
+\(0<\lambda\le1\), the estimates at \(z=\pm p/\lambda\) give
+\eqref{eq:central-overlap}. See \src{proof/Injection.lean\#L275}{Projection.overlap_mgf}
+and \src{proof/Speed.lean\#L62}{Speed.uniform}.
+
+\paragraph{Why a high moment helps.}
+Expand \((\mathbb E_aY_a-1)^{2l}\) on \(\mathcal W\).
+Equation~\eqref{eq:central-transport} replaces the term for each
+subset \(J\) by the expected product over its pairs of
+\(1+(e^{U(a_i,a_j)}-1)\), up to \(o_n(1)\). A graph using only a
+proper subset of the \(2l\) vertices cancels, since toggling any
+missing vertex in \(J\) reverses the sign. Every surviving graph therefore has at least \(l\)
+edges. For a graph with \(p\) edges, H\"older's inequality and
+\eqref{eq:central-overlap} bound the expectation of the absolute
+product by \(O_{r,T,p}(\lambda^p)\), even for edges with common
+vertices. Summing over finitely many graphs gives
+\[
+ \mathbb E_X\!\left[{\bf1}_{\mathcal W}
+             (\mathbb E_aY_a-1)^{2l}\right]
+ \le C_{r,T,l}\lambda^l+o_n(1).
+\]
+If \(\mathbb E_aY_a\ge1-\theta/2\), then
+\(\overline R\ge (1-\theta/2)^2L_0/L_t\). The probability of failure
+in the lemma is thus at most
+\(2^{2l} C_{r,T,l}\theta^{2l}+o_n(1)\), including the discarded
+window. Since \(l>8A\), this is at most \(K^{-A}\) in the required
+order of limits. The corresponding finite bounds are
+\src{proof/Graph.lean\#L71}{Graph.expansion}, \src{proof/RawTail.lean\#L16}{Finite.raw_tail} and
+\src{proof/Envelope.lean\#L15}{Envelope.earlier}.
+\end{proof}
+
+\subsection{Charging the exceptions at corners}
+
+\begin{proof}[Proof of Proposition~\ref{prop:central}]
+Reject a whole skeleton if either
+\begin{equation}\label{eq:central-reject}
+ \overline R(x;g)<(1-\theta)L_0/L_t
+ \qquad\text{or}\qquad
+ P_*>(1+\theta)L_* .
+\end{equation}
+In the first test \(g\) is the tuple decoded from the skeleton.
+The test is independent of the fill because earlier blocks avoid
+all the current groups. The second compares two counts of the
+skeleton. A rejected tile need not have a member at the low corner,
+as the four-cube example illustrates. We will charge the collection
+of tiles of the skeleton at once.
+
+Put \(D=4K^{1/4}\sqrt b\) and \(\xi=\theta/(2r)\). For a single band
+write \(a_i=\binom fi\), \(P=a_p\) at the pivot. If \(f-2k\le E\)
+with \(E\ge0\), then
+\[
+ (P-a_k)(k+1)\le wEP .
+\]
+Indeed \((i+1)(a_{i+1}-a_i)=(f-2i-1)a_i\), and summing up to the
+pivot proves the bound. Choose the upper endpoint if it is the pivot,
+and the lower endpoint otherwise. In the latter case \(f-2k\le2w\).
+The scales and the band bounds give
+\[
+ w(D+2w)\le \xi(k+1).
+\]
+To check this, \(w/\sqrt b=O_{r,T}(K^{-3/8})\) eventually, and
+\(b\le16qk\), so the left side divided by \(k+1\) is
+\(O_{r,T}(K^{-1/8})=o(\theta)\).
+Thus the chosen endpoint contains at least \((1-\xi)P\) sets. If
+its rank \(z\) satisfies \(f-2z\le D\), then
+\(f-2k\le D+2w\) and the low endpoint also contains at least
+\((1-\xi)P\) sets.
+
+Choose these endpoints in all coordinates. Since
+\((1+\theta)(1-\xi)^r\ge1\), the chosen corner contains at least
+\(P_* /(1+\theta)\) words. If any chosen coordinate has
+\(f-2z>D\), charge this corner. Otherwise \(L_*\ge P_* /(1+\theta)\),
+so rejection requires the first test in \eqref{eq:central-reject}.
+Charge the low corner in that case. These charges count actual
+words without repetition at a fixed corner, since the skeleton can be
+recovered from the word.
+
+For the low corner use Lemma~\ref{lem:central-tail} with
+\(A=3r+3\) and take the union over at most \(B^r\) group tuples.
+For the other charge, on a uniform corner layer each letter count
+in a specified block has hypergeometric law with mean
+\(b/q+O_{r,T}(b/\sqrt n)\). Put \(\varepsilon=K^{1/4}/\sqrt b\).
+The means for letters \(j\) and \(j-1\) differ by at most
+\(2\varepsilon b\) eventually, since \(b\le n\). Thus an excess of
+\(j\) over \(j-1\) greater than \(D=4\varepsilon b\) forces an upper
+deviation of at least \(\varepsilon b\) in the first count or in the
+complement of the second.
+
+In either test let \(a\) be the number of eligible sites among all
+\(n\), and set \(\mu=ab/n\), \(H=\lceil\mu+\varepsilon b\rceil\),
+\(t=\lfloor\varepsilon b/4\rfloor\). Eventually
+\(\varepsilon\le1\) and \(t\ge\varepsilon b/8\).
+If the threshold is attainable, \(t\le H\le\min(a,b)\) and
+\[
+ \frac{ab}{n+1-t}\le\mu+2t\le\mu+\varepsilon b/2,\qquad
+ H+1-t\ge\mu+3\varepsilon b/4 .
+\]
+The intersection estimate above (cf. \src{proof/CornerTail.lean\#L72}{Corner.pool_bound}) with \(s=n\), \(l=b\) bounds the
+probability by
+\[
+ \left(\frac{\mu+\varepsilon b/2}{\mu+3\varepsilon b/4}\right)^t
+ \le (1-\varepsilon/7)^t
+ \le \exp(-\sqrt K/56),
+\]
+using \(\mu\le b\) and \(\varepsilon^2 b=\sqrt K\).
+An unattainable threshold contributes zero. This gives a bound
+of \(2\exp(-\sqrt K/56)\) for the two tests combined.
+As in \src{proof/CornerPool.lean\#L10}{Corner.pool_scaled}, take the union over all
+\(r^2B\) block and cut pairs before reading any markers. All corner
+layer sizes are at most \(M\). By \src{proof/CornerApplication.lean\#L19}{Corner.application}, the
+number of rejected tiles per cell is at most
+\[
+ (1+\theta)M\left(B^r K^{-3r-3}
+            +2^r\,2r^2 B\,e^{-\sqrt K/56}\right).
+\]
+After summing over \(K^r\) cells this is at most \(\eta M/K^2\)
+eventually. This use of the whole layer in both tests avoids any
+assumption that the same tail estimates hold after fixing marker
+values.
+
+Use one permutation per irregular word and one per rejected tile.
+Their total cost is at most \(2\eta M+\eta M/K^2\le\delta M\).
+Keep the unrejected tiles containing a regular word. For any such
+member, the two tests and \eqref{eq:central-raw} now give
+\[
+ \mathbb E_\sigma P(x\mid\sigma)\ \ge\
+ \frac{\rho^{rK}(1-\beta)^{rK}}{\kappa_n}
+ \frac{1-\theta}{1+\theta}\,
+ \frac{K^{d-r} B^r}{(B)_d L_t}.
+\]
+The \(m^r\) from the initial fibre cancels the marker cost in
+\(W_c\), and the \(L_0\) cancels against the earlier likelihood.
+The first fraction tends to one at fixed \(K\). Choose \(K\) so the
+second fraction exceeds \(1-\delta\), then \(n\) so their product
+does too. Since \(L_t\le M\), this proves the claimed bound.
+The formal assembly is \src{proof/CentralFinal.lean\#L41}{Central.central}. In the application
+\src{proof/JointMarkCentral.lean\#L12}{Joint.with_stock} retains in addition the very same layout's
+bound \(|U_{j,z}|\ge n^{3/20}\), needed for pairs of designations.
+\end{proof}
+
+\clearpage
+\section{A single permutation for many tiles}\label{sec:joint}
+
+Proposition~\ref{prop:central} concerns one prescribed tile.
+We now test all tiles against the \emph{same} random orders.
+The order in each block makes simultaneous hits compatible.
+The orders in the marker rows make two prescribed hits unlikely.
+
+\begin{lemma}[Joint law]\label{lem:joint}
+Fix $r$, $T>0$ and $0<\delta<1$. For all sufficiently large $K$ and
+then all sufficiently large $n$, the choices in
+Proposition~\ref{prop:central} can be made so that the following holds
+for every partition $c$ of the cuts. Let $V_c$ be its set of retained
+tiles and $d$ its number of classes. There is a random subset
+$F\subseteq V_c$ on a finite probability space such that
+\begin{equation}\label{eq:joint-geometry}
+  |F|\le K^d,\qquad
+  \text{one permutation covers all the words in }\bigcup_{v\in F}v.
+\end{equation}
+For each tile $v\in V_c$ and each distinct pair $v,v'\in V_c$,
+respectively, we have
+\begin{equation}\label{eq:joint-incidence}
+  \Pr(v\in F)=\frac{1}{D_c},\qquad
+  \Pr(v,v'\in F)\le \frac{\lambda_n}{D_c},\qquad
+  \lambda_n=\frac{10K(r+1)}{9n^{3/20}} .
+\end{equation}
+The geometric assertions hold for every outcome. Empty outcomes are
+allowed.
+\end{lemma}
+
+\subsection{The experiment}
+
+Keep the layout and orientation table of
+Proposition~\ref{prop:central}. Each residue row $U_{j,z}$ has
+at least $n^{3/20}$ sites
+(\src{proof/JointMarkCentral.lean\#L12}{Joint.with_stock}).
+For every $v\in V_c$
+fix a regular member $x=x(v)$, its cell $t=t(v)$ and its offsets $u$,
+so that $R_j(x)=\ell_j+t_jh+u_j$ and $0\le u_j\le w=h-1$.
+All these choices precede the experiment.
+
+Draw the common schedule $\sigma$ for $c$. Write $h_j(a)$ for its
+prescribed marker hash at cut $j$ and band $a$, $0\le a<K$.
+Choose a word $Y$ uniformly from
+\[
+  \mathcal I_\sigma=
+  \{y:R_j(y)=\ell_j,\ H_j(y)=h_j(0)\ \text{for every }j\}.
+\]
+The normalization estimate ensures that this set is nonempty.
+In each scheduled ordinary block $(j,a)$ and marker row $U_{j,z}$
+the active sites are those carrying $j-1$ or $j$ in $Y$. Freeze
+every remaining letter, including letters in unassigned blocks.
+On active sites we record a word by the subset bearing $j-1$.
+Given $\sigma,Y$, make the following choices independently across
+all blocks and rows.
+
+\paragraph{Ordinary blocks.}
+In block $(j,a)$ write $f$ for the number of active sites and $k$
+for the number bearing $j-1$ in $Y$. If $k+w>f$ in any block,
+retain this start with its original probability and record no hits.
+The formal proof truncates such a band at $f$ and rejects the start
+in the hit test.
+Otherwise use the prescribed orientation and the band $[k,k+w]$.
+Draw one chain piece uniformly, then draw
+independently a uniform $k$-subset of its first set and a uniform
+$(k+w)$-superset of its last set. These two endpoints and all sets
+of the piece are nested. Complete them uniformly to an order of the
+$f$ sites having these sets as prefixes. Such orders exist by listing
+successive differences. Their conditional probabilities sum to one,
+so completing the order leaves the piece and endpoint law unchanged.
+The initial word supplies $k$ but the sampled lower endpoint may
+differ from the original $k$-set.
+
+\paragraph{Marker rows.}
+In $U_{j,z}$ let $X$ be the initial smaller-letter set among the $f$
+active sites. Choose a uniformly random order of the active sites.
+Let $S_e$ be $X$ together with the first $e$ sites outside $X$ in
+this order. At band $a$ read $S_{e_{j,z}(a)}$, where
+\[
+ e_{j,z}(a)=
+ \#\{0\le b<a:h_j(b+1)-h_j(b)=z\}.
+\]
+Every transition consumes one site in the row indicated by its
+increment. If any row lacks enough sites to make \emph{all} the
+transitions through band $K-1$, record no hits, even at earlier
+bands. Thus failures keep their original probability mass.
+
+\paragraph{The event $E_v$.}
+Require that $t$ synchronize and that the blocks and seeds decoded
+from $x$ at its current bands agree with $\sigma$. Require also
+that $x$ have the same active sites and frozen letters as $Y$,
+and that its smaller-letter sets on the marker rows be exactly the
+sets just read at $a=t_j$. For the smaller-letter set $A$ of $x$
+in each ordinary block $(j,a)$ impose the following tests, using
+that block's initial count $k$.
+\[
+\begin{array}{ccl}
+ \text{band} & |A| & \text{test}\\ \hline
+ a<t_j & k+w & A\text{ is the sampled upper endpoint}\\
+ a=t_j & k+u_j & A\text{ belongs to the sampled piece}\\
+ a>t_j & k & A\text{ is the sampled lower endpoint}
+\end{array}
+\]
+These conditions define $E_v$ on successful draws. They explain the
+extra unit in the cell length $h=w+1$. At cut $j$ the ordinary blocks
+contribute $t_jw+u_j$ to the increase in rank. The marker rows add
+$t_j$ more, and the increments in the hash telescope to
+$h_j(t_j)-h_j(0)$. Declare all events false on failed draws or outcomes
+of zero original mass. The law is normalized by successive summation
+over completions, initial words and schedules (\src{proof/JointMeasure.lean\#L54}{Joint.total}).
+
+\subsection{Comparison with the one-tile calculation}
+
+Put $m_v=\Pr(E_v)$. We claim that
+\begin{equation}\label{eq:joint-lower}
+  m_v\ \ge\ \mathbb E_\sigma P(x(v)\mid\sigma)\ \ge\ 1/D_c .
+\end{equation}
+There is a distinction between the two tests. The local term requires
+the \emph{entire} hash triple to agree at each cut, including the
+permutation of a follower. The event $E_v$ tests synchronization and
+agreement of the assigned blocks and seeds. Full agreement implies
+this latter test because the leader assigns the blocks in its class.
+We need only this direction.
+
+For the first inequality fix a schedule with $P(x\mid\sigma)>0$.
+The slots at $t$ are synchronized and exposing the entries at
+$(j,t_j)$ gives exactly the group, permutation and seed read from $x$. Keep the synchronization maps,
+the injection on the other slots and all noncurrent permutations and
+seeds fixed. Restoring the decoded entries now recovers $\sigma$.
+Thus the local calculation uses the same block assignment, seeds
+and history $h_j(a)$ even for $a\ne t_j$. In particular it averages
+over the same $\mathcal I_\sigma$. These identifications are the
+content of \src{proof/JointSchedule.lean\#L34}{Joint.accepted} and \src{proof/JointScheduleHash.lean\#L33}{Joint.accepted_block}.
+
+To justify this exposure under the original schedule law, adjoin
+an independent uniform vector of permutation and seed pairs, one
+pair per cut, before conditioning on agreement. Swap
+each pair with the entry at $(j,t_j)$ of its cut $j$. This involution
+preserves the uniform product measure. The vector now holds the entries
+tested for agreement. On agreement the local calculation puts the
+decoded pairs back at the current positions, so the unused auxiliary
+draws contribute a factor of one (\src{proof/SharedSwap.lean\#L19}{Shared.involution},
+\src{proof/SharedWorld.lean\#L28}{Shared.observed}). This exchange computes the probability for
+one fixed target under the common law. It does not change the
+schedule used to test other targets.
+
+Now fix $Y$ in that fibre. An infeasible band, incompatible active
+sites, a discrepancy at a frozen site or a wrong starting count gives
+zero in both tests.
+Otherwise the active sets agree as sets of physical positions.
+Consequently the same orientation table and seed give the same
+oriented pieces. The required starting count in a block can also
+be read backwards from the displayed table by subtracting $w$,
+$u_j$ or $0$ from $|A|$. This recovers exactly $k$.
+Summing out the completed order therefore gives the local block
+probability in each of the three cases.
+
+For a marker row write $e=e_{j,z}(t_j)$ and
+$g=e_{j,z}(K-1)-e$. Let $A$ be the prescribed smaller-letter set
+there. Given $\sigma,Y$, the probability of reading $A$ and having
+enough reserve is
+\[
+ \begin{cases}
+ \displaystyle\binom{f-|X|}{e}^{-1},
+    & X\subseteq A,\ |A|=|X|+e,\ |A|+g\le f,\\
+ 0,&\text{otherwise}.
+ \end{cases}
+\]
+The relative order outside $X$ is uniform. This is exactly the
+law of the successive moves in the local computation, including
+the survival test (\src{proof/JointMarkLaw.lean\#L69}{JointMark.law}). Multiplying conditional
+probabilities and averaging over $Y$ proves equality on this
+schedule. Where the local term vanishes, nonnegativity suffices.
+Thus $\Pr(E_v\mid\sigma)\ge P(x\mid\sigma)$ on every schedule
+of positive mass. Averaging proves the first inequality of \eqref{eq:joint-lower}
+(\src{proof/JointRead.lean\#L20}{Joint.read_price}, \src{proof/JointValue.lean\#L42}{Joint.pay_le}). The second is
+the bound $1/D_c$ in Proposition~\ref{prop:central}.
+
+\subsection{Why all hits fit one permutation}
+
+First pass from a successful representative to its entire tile.
+In a current block the tile's lower rank is $|A|-u_j=k$. Its
+active sites and its orientation agree with those of the draw.
+Changing the representative within the tile preserves the current
+piece at every cut and changes only the position within that
+piece. All marker sets and all noncurrent blocks stay fixed.
+Thus the same draw passes the tests for every member at its own
+offsets (\src{proof/JointPropagate.lean\#L29}{Joint.propagate}). Only the representative needed
+to be regular.
+
+Write $C_j(x)=\{i:x_i<j\}$. Compare any two words covered by the
+preceding tests in a fixed draw. For a fixed $j$, put their pairs
+$(t_j,u_j)$ in lexicographic order. In each block $(j,a)$ the
+prefix length in the completed order is
+\[
+ k+w\,\mathbf 1_{\{a<t_j\}}+u_j\,\mathbf 1_{\{a=t_j\}} .
+\]
+It is nondecreasing in this order, as is every marker count
+$e_{j,z}(t_j)$. Sites assigned to other cuts have constant membership
+in $C_j$. Hence the two $j$th cut sets are nested. For $j<j'$ we
+even have $C_j(x)\subseteq C_{j'}(x')$ for any two such words,
+since letters at a site differ by at most one. All cut sets in
+the entire draw therefore form one chain. Ordering the successive
+differences gives the required permutation (\src{proof/JointNestPath.lean\#L12}{Joint.one_order}).
+
+There is at most one hit tile in a given cell. Indeed, $\sigma$
+and the cell determine the current blocks. Within each such block,
+$Y$ fixes the active sites, their number $f_j$ and the lower rank
+$k_j$. Each hit tile contains a word at the simultaneous
+pivot ranks
+\[
+ R_j=\ell_j+t_jh+
+ \bigl(\max\{k_j,\min\{k_j+w,\lfloor f_j/2\rfloor\}\}-k_j\bigr).
+\]
+A permutation determines a unique word at given cumulative ranks,
+so two such tiles would share their pivot word. Tile disjointness
+forces equality (\src{proof/JointPivotWord.lean\#L36}{Joint.pivot_unique}). Finally, each class
+leader can choose any of $K$ indices, and the synchronization
+bijections then determine its followers. There are $K^d$ possible
+cells (\src{proof/JointScheduleSync.lean\#L38}{Joint.synchronized_count}). This proves
+\eqref{eq:joint-geometry} for the unthinned family.
+
+\subsection{A directional bound on pairs}
+
+Distinct tiles of the same cell cannot occur together. For different
+cells $t,t'$ choose a coordinate $j$ on which they differ, interchanging
+$v,v'$ if necessary so that $t_j<t'_j$. This choice is made before
+sampling. No ordering of the other coordinates is needed. For example,
+with two cuts and a follower that interchanges bands $0$ and $1$,
+the synchronized cells $(0,1)$ and $(1,0)$ have opposite orders at
+the two cuts.
+
+Fix $\sigma,Y$ and all ordinary block draws. Since
+$\sum_z e_{j,z}(a)=a$, there is a residue $z$, possibly depending on
+$\sigma$, such that
+\[
+  e=e_{j,z}(t_j)<e'=e_{j,z}(t'_j)<K .
+\]
+In this row let $A,A'$ be the two prescribed smaller-letter sets.
+If both tests can pass, $A\subsetneq A'$ and $|A'|-|A|=e'-e$.
+Fix one site in $A'\setminus A$. Conditional on the first test,
+the $f-|A|$ sites outside $A$ are still exchangeable. Swapping two
+of them preserves $X$, the first checkpoint and the reserve test.
+Exactly $e'-e$ of them appear by the second checkpoint. The chosen
+site must be one of these, an event of conditional probability
+$(e'-e)/(f-|A|)$. The other rows are independent given the fixed
+data. Keeping the first test in each and discarding the second
+there can only increase the joint probability.
+
+The denominator is the number of sites bearing the larger letter
+$j$ in this residue row of the first representative. Regularity and
+the row bound give
+\[
+ f-|A| \ \ge\ \frac{9}{10q}|U_{j,z}|
+             \ \ge\ \frac{9}{10q} n^{3/20}.
+\]
+Thus for each fixed choice of schedule, start and ordinary block
+draws the pair probability is at most $\lambda_n$
+times the first probability. This also holds when the first event
+is impossible. Averaging, with the same first tile throughout, gives
+\begin{equation}\label{eq:joint-direction}
+  \Pr(E_v\cap E_{v'})\le\lambda_n m_v .
+\end{equation}
+See \src{proof/JointMarkSite.lean\#L74}{JointMark.joint_le}, \src{proof/JointMarkCapacity.lean\#L44}{Joint.capacity} and
+\src{proof/JointMarkAverage.lean\#L32}{Joint.designate_pair_le}.
+
+\subsection{Equalizing the probabilities}
+
+Give each $v$ a coin of success probability $1/(D_c m_v)$, permissible by
+\eqref{eq:joint-lower}. Toss the coins independently of one another
+and of the original draw. Put $v$ in $F$ exactly when $E_v$ occurs
+and its coin succeeds. This preserves the geometric assertions
+and gives every tile marginal $1/D_c$. In the pair estimate keep
+only the first coin condition. By \eqref{eq:joint-direction},
+\[
+ \Pr(v,v'\in F)\le
+ \frac{\Pr(E_v\cap E_{v'})}{D_c m_v}
+ \le\frac{\lambda_n}{D_c}.
+\]
+This proves Lemma~\ref{lem:joint} (\src{proof/JointPairs.lean\#L31}{Joint.equalize},
+\src{proof/JointFinal.lean\#L39}{Joint.simultaneous}). In particular
+$|V_c|/D_c=\mathbb E|F|\le K^d$, and $\lambda_n\to0$ at fixed
+$r,K$. The order of limits matters here since the bound on $|F|$
+also depends on $K$.
+
+\section{Rounding a weighted cover}\label{sec:rounding}
+
+Fix a vertex with inclusion probability $1/D$. If we draw a Poisson
+number of independent samples with mean $D$, this vertex is still
+uncovered with probability $e^{-1}$.  To get close to cost $D$ while
+covering every vertex, we sample in small rounds.  After each round we
+redistribute the remaining weight among sets contained in the uncovered
+part.  The pair estimate from the preceding section controls the cost of
+restoring unit weight at every surviving vertex.
+
+The lemma below is the unit-degree case of Kahn's covering theorem
+as stated in~\cite[Theorem 1.2]{kk}. Take $k=\max\{2,s_0\}$ in that
+theorem. Give outcome $\omega$ weight $D\mu(\omega)$ and sum the
+weights of outcomes with the same edge. The total weight is $D$,
+the vertex degrees are one and the pair weights are at most $\kappa_*$.
+Discarding the empty edge can only reduce the total weight.
+Choose one outcome for each edge of the resulting cover.
+We include the direct proof used in Lean to make the dependence on
+edge size explicit.
+
+\begin{lemma}[Finite weighted rounding]\label{lem:rounding}
+For every integer $s_0\geq 0$ and every $\delta>0$ there is a
+$\kappa_*>0$ with the following property.  Let $\mu$ be a probability
+distribution on a finite set $\Omega$, and let
+$B_\omega\subseteq V$ have size at most $s_0$, where $V$ is finite.
+Suppose $D>0$ and
+\[
+  \Pr_\mu(v\in B_\omega)=\frac1D \quad(v\in V),\qquad
+  \Pr_\mu(u,v\in B_\omega)\leq\frac{\kappa_*}{D}
+       \quad(u,v\in V,\ u\ne v).
+\]
+Then some $X\subseteq\Omega$ satisfies
+$\bigcup_{\omega\in X} B_\omega=V$ and $|X|\leq (1+\delta)D$.
+\end{lemma}
+
+\begin{proof}
+Give each outcome weight $w_\omega=D\mu(\omega)$ and adjoin one
+auxiliary singleton of weight zero for each vertex.  Write $E$ for the
+enlarged index set and put $s=s_0+1$.  Every edge $B_i$, $i\in E$, has
+size at most $s$.  Equal sets with different indices are allowed.
+
+\smallskip
+\noindent\emph{The state of a round.}
+Let $S\subseteq V$ be the vertices still uncovered.  We use nonnegative
+weights $w_i$ of sum $W$ such that
+\begin{equation}\label{eq:round-state}
+  \sum_{i:\,v\in B_i} w_i=\mathbf 1_{\{v\in S\}},\qquad
+  \sum_{i:\,u,v\in B_i} w_i\leq\kappa\quad(u\ne v).
+\end{equation}
+In particular every edge of positive weight lies in $S$.  Initially
+$S=V$, $W=D$ and $\kappa=\kappa_*$.  At every stage, counting incidences
+gives $|S|=\sum_i |B_i|w_i\leq sW$.
+
+Fix $\tau>0$ and $\rho>e^{-\tau}$.  We claim that for all sufficiently
+small $\kappa\geq 0$, depending only on $s,\tau,\rho$, and for each
+$C\geq 0$, one can choose a set $X$ of indices and weights $b_i$ on the
+same edge family such that
+\begin{equation}\label{eq:round-step}
+   |X|+C\sum_i b_i\leq(\tau+C\rho)W.
+\end{equation}
+The new weights satisfy \eqref{eq:round-state} with
+$S$ replaced by $Y=S\setminus\bigcup_{i\in X}B_i$ and $\kappa$
+replaced by $e^{\tau s}\kappa$.  The coefficient $C$ will be an upper
+bound on the cost of completing the cover per unit of remaining weight.
+
+\smallskip
+\noindent\emph{The sampling law.}
+Include each index $i$ in $X$ independently with probability
+$1-e^{-\tau w_i}$.  For $A\subseteq S$ put
+$L(A)=\sum_{i:\,B_i\cap A\ne\varnothing}w_i$.  Then
+\begin{equation}\label{eq:round-survival}
+  \mathbb E|X|\leq \tau W,\qquad
+  \Pr(A\subseteq Y)=e^{-\tau L(A)},\qquad
+  |A|-|A|^2\kappa\leq L(A)\leq |A|.
+\end{equation}
+Indeed, survival requires omitting all edges meeting $A$.  To bound
+their total weight, sum the degrees over $A$.  An edge meeting $A$ in
+$k\geq 1$ points contributes an excess of $(k-1)w_i$ over its
+contribution to $L(A)$.  Charge this to its $k(k-1)$ ordered pairs in
+$A$ and apply \eqref{eq:round-state}.
+
+Each active vertex survives with probability $p=e^{-\tau}$.  An edge
+of size $b$ and positive weight survives with probability close to $p^b$
+when $\kappa$ is small.  To bring its mean contribution back to the
+scale $p$, assign the provisional weights
+\[
+   a_i=w_i e^{\tau(|B_i|-1)}\mathbf 1_{\{B_i\subseteq Y\}}.
+\]
+Writing $U=\exp(-\tau+\tau(2s)^2\kappa)$, we obtain from
+\eqref{eq:round-survival} that $p w_i\leq\mathbb E a_i\leq U w_i$.
+
+\smallskip
+\noindent\emph{The surviving degree.}
+For $v\in V$ let $d_v=\sum_{i:\,v\in B_i}a_i$ and
+$t_v=\mathbf 1_{\{v\in Y\}}$.  Fix $v\in S$.  We have $\mathbb E d_v\geq p$.
+To estimate the second moment take two positive-weight edges through $v$
+and put $k=|B_i\cap B_j|$.  Both survive precisely when their union
+survives.  Since $|B_i\cup B_j|\leq 2s$, we have
+\begin{align*}
+  \mathbb E(a_i a_j)
+   &=w_iw_j\exp\!\bigl(\tau(|B_i|+|B_j|-2-L(B_i\cup B_j))\bigr)\\
+   &\leq U w_iw_j e^{\tau(k-1)} .
+\end{align*}
+The extra factor is one when the intersection consists of $v$ alone.
+The remaining ordered pairs have small total weight.  Indeed,
+\[
+ \sum_{\substack{i,j:\,v\in B_i\cap B_j\\ |B_i\cap B_j|>1}} w_iw_j
+ \ \leq\
+ \sum_{i:\,v\in B_i} w_i
+ \sum_{u\in B_i\setminus\{v\}}\ \sum_{j:\,u,v\in B_j} w_j
+ \ \leq\ s\kappa .
+\]
+This includes the diagonal $i=j$ whenever $|B_i|>1$.  The sum of
+$w_iw_j$ over all ordered pairs through $v$ is one.  Thus
+$\mathbb E d_v^2\leq U+Ue^{\tau s}s\kappa$.
+
+The correct target degree is the random variable $t_v$.  As
+$d_vt_v=d_v$ and $\mathbb E t_v^2=p$, we obtain
+\begin{equation}\label{eq:round-error}
+   \mathbb E(d_v-t_v)^2
+   =\mathbb E d_v^2-2\mathbb E d_v+p
+   \leq U+U e^{\tau s}s\kappa-p.
+\end{equation}
+Outside $S$ both degrees vanish.  Put $R=\sum_{v\in V}|d_v-t_v|$.
+If the right side of \eqref{eq:round-error} is at most $\eta^2$ with
+$\eta>0$, then Cauchy--Schwarz gives
+\[
+    \mathbb E R\leq\sum_{v\in S}\sqrt{\mathbb E(d_v-t_v)^2}
+                   \leq\eta |S|\leq s\eta W.
+\]
+Controlling this sum allows us to correct even a large error at an
+individual vertex.
+
+\smallskip
+\noindent\emph{Restoring the degrees.}
+For each draw put $f_v=1/\max\{1,d_v\}$ and replace $a_i$ by
+$u_i=a_i\prod_{v\in B_i} f_v$.  The resulting degree $d'_v$ is at
+most $t_v$, since $d'_v\leq f_vd_v$ and $d_v=0$ off $Y$.
+The inequality $1-\prod f_v\leq\sum(1-f_v)$ gives
+\[
+  \sum_i(a_i-u_i)\leq\sum_v (1-f_v)d_v\leq R.
+\]
+Removing that much weight decreases the sum of degrees by at most $sR$.
+Hence $\sum_v(t_v-d'_v)\leq (s+1)R$.  Add $t_v-d'_v$ to the auxiliary
+singleton at $v$.  The resulting weights $b_i$ have the required degrees
+and satisfy
+\[
+    \sum_i b_i\leq H(X):=\sum_i a_i+(s+1)R.
+\]
+The passage from $w_i$ to $a_i$ increases a weight by at most a factor
+$e^{\tau s}$.  Trimming can only reduce the weight on a distinct pair,
+and singleton additions leave it unchanged.
+
+Take $\eta=(\rho-p)/(s(s+1)+1)$.  At $\kappa=0$ we have $U=p$,
+the bound in \eqref{eq:round-error} vanishes and
+$U+s(s+1)\eta<\rho$.  Continuity therefore gives $\kappa_0>0$ such
+that for $0\leq\kappa\leq\kappa_0$ the error bound is at most $\eta^2$
+and $\mathbb E H(X)\leq (U+s(s+1)\eta)W\leq\rho W$.
+Averaging the single quantity $|X|+CH(X)$ proves
+\eqref{eq:round-step}.  This choice of $X$ may depend on $C$.
+
+\smallskip
+\noindent\emph{Finishing in finitely many rounds.}
+Set
+\[
+    \tau=\delta/4,\qquad a=1+2\tau,\qquad
+    \rho=\frac{1+\tau}{a}.
+\]
+Then $\tau+a\rho=a$ and
+$e^{-\tau}\leq(1+\tau)^{-1}<\rho<1$, since $(1+\tau)^2>a$.
+Define
+\[
+   C_m=a+s\rho^m,\qquad
+   h_0=1,\qquad h_{m+1}=\min\{\kappa_0,h_m e^{-\tau s}\}.
+\]
+We claim that if $\kappa\leq h_m$ the active set has a cover of size at
+most $C_mW$.  At $m=0$ the auxiliary singletons suffice, since
+$|S|\leq sW$.  For the induction step apply \eqref{eq:round-step}
+with $C=C_m$ and $\kappa\leq h_{m+1}$.  The new pair bound is at most
+$h_m$, so the induction hypothesis covers $Y$ using at most
+$C_m\sum_i b_i$ further indices.  Taking the union gives the bound
+$(\tau+C_m\rho)W=C_{m+1}W$.
+
+Choose a finite $m$ with $s\rho^m<\delta/2$ and set $\kappa_*=h_m$.
+The initial weight is $D$, and $C_m\leq 1+\delta$.  Each vertex occurs
+in an original edge because its original incidence probability is
+positive.  Replace each selected auxiliary singleton by any such edge
+and discard duplicates.  The resulting cover has the asserted size.
+\end{proof}
+
+\subsection{Covering the central grid}
+
+For a partition $c$ of the $r$ cuts with $d$ classes, take the retained
+tiles $V_c$ as vertices and the realizations of $F$ in
+Lemma~\ref{lem:joint} as edges.
+A single permutation covers every word in every tile of each edge.
+Apply Lemma~\ref{lem:rounding} with $s_0=K^d$ and $D=D_c$.
+The pair condition holds as soon as
+\[
+   \lambda_n=\frac{10K(r+1)}{9n^{3/20}}\leq \kappa_*(K^d,\delta).
+\]
+For fixed $K$ the right side is a positive constant.  There are
+finitely many partitions, so one threshold in $n$ suffices for all
+of them.  The proof gives no uniform lower bound on
+$\kappa_*(K^d,\delta)$ as $K$ grows.
+
+For each $c$ choose witnessing permutations for the selected edges.
+Their number is at most $(1+\delta)D_c$, with
+$D_c=M p_c/(1-\delta)$. Taking their union over $c$
+and adding the permutations for the exceptional grid words gives a
+family $\mathcal A$ covering the entire grid, with
+\[
+    |\mathcal A|\leq \delta M+
+       \frac{1+\delta}{1-\delta}M\sum_c p_c .
+\]
+With $\delta=\min\{\gamma/10,1/4\}$ and $\sum_c p_c\leq 1+\delta$,
+the remaining allowance for the exterior is at least $\delta M$, since
+\[
+    |\mathcal A|+\delta M
+    \leq \left(2\delta+\frac{(1+\delta)^2}{1-\delta}\right)M
+    \leq (1+10\delta)M\leq (1+\gamma)M .
+\]
+
+\smallskip
+\noindent\emph{Formal correspondences.}
+In the \lean{Dasef} namespace, \src{proof/NibbleVariance.lean\#L18}{Nibble.variance} gives
+\eqref{eq:round-error}, \src{proof/NibbleRepair.lean\#L12}{Nibble.repair} restores the degrees and
+\src{proof/NibbleOne.lean\#L13}{Nibble.one_step} proves \eqref{eq:round-step}.
+The iteration and removal of auxiliary singletons give
+\src{proof/Nibble.lean\#L11}{Nibble.rounding}.  The application uses \src{proof/JointRound.lean\#L39}{Joint.thresholds},
+\src{proof/JointRound.lean\#L24}{Joint.cover} and \src{proof/JointGrid.lean\#L28}{Joint.grid}.
+
+\section{Covering words outside the central grid}\label{sec:outer}
+
+A uniform random word is unlikely to be far from its mean ranks.
+The difficulty is that the number of words is of
+order $n^{r/2}M$. We must recover a factor of order $\sqrt n$ in each
+coordinate when charging permutations to tail words. We do so using
+the ranks close to the most numerous rank of each truncated cube.
+
+\begin{lemma}\label{lem:outside}
+For fixed $r$ and $\delta>0$ there exists $T>0$ such that, for all
+sufficiently large $K$ and then all sufficiently large $n$, at most
+$\delta M$ permutations cover every word outside the grid of
+Section~\ref{sec:central}.
+\end{lemma}
+
+\begin{proof}
+Take $r\ge1$, $n\ge q$ and $U\ge0$. Put $c_j=jn/q$ and let
+$H_U$ be the set of words with
+$|R_j-c_j|>U\sqrt n$ for some $j$. We first establish the estimates
+\begin{equation}\label{eq:tail}
+ |H_U|\le q^n q\exp(-U^2/(4q)),\qquad
+ q^n\le C n^{r/2} M,
+\end{equation}
+where $C$ depends only on $r$. Indeed, if every letter occurs at least
+$(n-U\sqrt n)/q$ times, the excesses above this threshold are
+nonnegative and sum to $U\sqrt n$. The corresponding excesses at the
+mean have the same property. Any partial sums therefore differ by
+at most $U\sqrt n$. The standard binomial lower-tail bound for a
+single letter, weakened to $\exp(-U^2/(4q))$, and a union bound give
+the first estimate (for $U>\sqrt n$ the tail is empty).
+Choose $U_0$ so this probability is at most $1/2$. At least half
+the words occupy at most $(2U_0\sqrt n+2)^r$ distinct rank vectors,
+each holding at most $M$ words. This proves the second estimate
+with $C=2(2U_0+2)^r$.
+
+\smallskip
+\noindent\emph{An auxiliary layout.}
+Use the ordinary blocks and markers of Section~\ref{sec:central}
+at width parameter $1$ with a sufficiently large fixed auxiliary
+number $K_0$ of bands. Allow $\eta_0=\delta/4$ for each of the two
+global tests. Neither requires grid membership, so the two tests
+together cost at most $\delta M/2$ orderings, one per exceptional word
+(\src{proof/GrossReady.lean\#L32}{Gross.prepare}). Write $B_0=\lceil K_0^{5/4}\rceil$.
+At fixed $K_0$ the block size is $b\sim n/(rB_0)$. We test the
+letter counts in every ordinary block before decoding the markers.
+Hence at cut $j$ the selected block in any passing word has
+$f_j\ge 2(1-1/y)b/q$ free sites, counting the two movable letters.
+In particular $n\le 2rB_0 b$ and $b\le4q f_j$
+(\src{proof/OuterFit.lean\#L31}{Outer.bands}). This layout depends on $r,\delta$, and its scale
+does not depend on the final $T$ or $K$.
+
+Put $D_0=8rB_0q$, $a=100D_0$, $A=2a$ and
+$L=\lfloor\sqrt n/a\rfloor$. Since $n\le D_0 f_j$,
+for sufficiently large $n$ we have
+\begin{equation}\label{eq:distance}
+ 1\le L\le \sqrt n\le A L,\qquad 100 L^2\le f_j\quad(1\le j\le r).
+\end{equation}
+
+\smallskip
+\noindent\emph{One side of the tail.}
+Fix a cut $j$ and consider, for example,
+$R_j>c_j+(U+1)\sqrt n$. Group the remaining words on this side
+by their skeletons, now omitting any cell label. Marker residues
+determine the selected blocks. Resetting the free sites to the higher
+letter leaves these residues unchanged. Consequently the skeleton
+can be read back from every filling, including fillings failing the
+regularity tests. Distinct skeletons have disjoint sets of fillings.
+
+For a fixed skeleton write $x^0$ for its reset word and $z_i$ for the
+subset filled with the lower letter at cut $i$. Then
+$R_i(x^0[z])=R_i(x^0)+|z_i|$, since moves at another cut do not
+change $R_i$. Enlarge the family to all fillings on this side,
+dropping the regularity tests. Now the allowed sizes form a product.
+At cut $j$ take the nonempty integer interval
+\[
+ \{k\in\{0,\ldots,f_j\}: R_j(x^0)+k>c_j+(U+1)\sqrt n\}.
+\]
+It contains the size in the original passing word. At every other cut
+use the full interval. At cut $i$ let
+$p_i$ be the projection of $\lfloor f_i/2\rfloor$ to its interval.
+The symmetric chains meeting the interval are counted by
+$\binom{f_i}{p_i}$. Each tuple of such chains has a single permutation
+witness, by the nesting argument in Section~\ref{sec:central}.
+Thus this skeleton needs at most $\prod_i\binom{f_i}{p_i}$
+permutations.
+
+\smallskip
+\noindent\emph{A comparison in the full cube.}
+For any $0\le p\le f$ let
+$\mathcal N(f,p)=\{z\subseteq[f]:\lvert |z|-p\rvert\le L\}$.
+We claim
+\begin{equation}\label{eq:cube}
+              L\binom fp\le 2|\mathcal N(f,p)|\qquad(f\ge100L^2).
+\end{equation}
+By reflection take $p\le\lfloor f/2\rfloor$. For
+$k+1\le\lfloor f/2\rfloor+L$ the consecutive ratio
+$(f-k)/(k+1)$ is at least $1-1/(2L)$, since
+$(f/2-L)/(f/2+L)\ge1-1/(2L)$ under our size assumption.
+For $0\le d\le L$ we obtain
+$\binom f{p+d}\ge(1-d/(2L))\binom fp$.
+Summing the first $L$ terms proves~\eqref{eq:cube}.
+
+The comparison uses the full cube even when the original interval is
+short. Every word counted by $\prod_i|\mathcal N(f_i,p_i)|$ lies in
+$H_U$. Indeed, the pivot at cut $j$ was on the chosen side and a
+move of at most $L\le\sqrt n$ leaves it in the relaxed tail. The read-back property
+makes all these words distinct across skeletons on that side. Thus
+the family $P_{j,+}$ obtained by summing over its skeletons $s$ satisfies
+\[
+ L^r |P_{j,+}|
+ \le 2^r \sum_s\prod_i |\mathcal N(f_{s,i},p_{s,i})|
+ \le 2^r |H_U|.
+\]
+Reversing the inequality for $R_j$ proves the same bound for the
+lower side. No disjointness between sides is needed.
+
+\smallskip
+\noindent\emph{Choose the window.}
+Sum over the $2r$ sides. By~\eqref{eq:tail} and~\eqref{eq:distance}
+their cost is bounded by
+\[
+        (2r)2^r C A^r q \exp(-U^2/(4q))M.
+\]
+Choose $U$ so this is at most $\delta M/2$.
+Set $T=U+2$. For the final grid, any rank below $\ell_j$ is
+less than $c_j-T\sqrt n$. A rank at least $\ell_j+Kh$ exceeds
+$c_j+T\sqrt n-(K+1)$. At fixed $K$ we eventually have
+$\sqrt n\ge K+1$, so these tails include every exterior word.
+The exceptional words were paid for just once, giving the stated
+budget. In Lean the comparisons are \src{proof/OuterTailSmall.lean\#L10}{Outer.concentration},
+\src{proof/OuterCube.lean\#L35}{Outer.cube}, \src{proof/HullRead.lean\#L105}{Hull.fill_injective} and \src{proof/Outer.lean\#L37}{Outer.exterior}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Given $\gamma>0$, take $\delta$ as in Section~\ref{sec:intro} and
+choose $T$ by Lemma~\ref{lem:outside}. Now fix $K$ sufficiently large
+for the partition sum and the central and exterior constructions.
+For all sufficiently large $n$ the bound from
+Section~\ref{sec:rounding} and the exterior budget give a cover of
+all words, hence of all strict flags, with
+\[
+   1\le\frac{N(n,r)}M\le
+   2\delta+\frac{(1+\delta)^2}{1-\delta}\le1+\gamma .
+\]
+The first inequality is~\eqref{eq:lower}. Since $\gamma$ is arbitrary,
+the ratio tends to one.
+\end{proof}
+
+\clearpage
+\section{Reading the formal statement}\label{sec:formal}
+
+For a direct check of the question being answered, start with
+\src{proof/ExplicitRatio.lean}{ExplicitRatio.lean}. The numerator minimizes over finite families
+of finite chains. In ordinary notation the covering clause reads
+\[
+   \forall f:[r]\to 2^{[n]},\qquad
+     f\text{ strictly increasing}\ \Longrightarrow\
+       \exists C\in\mathcal Q\ \forall i\in[r],\ f(i)\in C.
+\]
+Thus one member of $\mathcal Q$ contains the entire flag. The
+denominator maximizes a multinomial over vectors summing to $n$ with
+strictly positive interior entries. The numerator and denominator
+are written as an infimum and a supremum of natural numbers.
+\src{proof/FlagLimitChains.lean\#L48}{FlagLimit.chain_attained} and \src{proof/FlagDenominator.lean\#L21}{FlagLimit.largest_eq}
+justify the extrema for the eventual range $n\ge r+1$.
+Two separate checks, \src{checks/FiniteCover.lean\#L15}{Review.coverSize_isLeast} and
+\src{checks/FiniteRange.lean\#L53}{Review.largestLayer_max}, verify attainment for the entire
+finite range $1\le r\le n+1$. The latter maximum is positive
+throughout that range. The proofs of \src{checks/FiniteBounds.lean\#L48}{Review.finite_bounds}
+and \src{checks/FiniteBounds.lean\#L62}{Review.cover_boundary} give $M(n,r)\le N(n,r)\le n!$
+and equality at $r=n+1$. Only $n$ tends to infinity in the limit.
+
+For the formulation in~\cite[Definition 1.1]{np}, let $P$
+be an unordered set of $r$ pairwise comparable subsets. Distinct
+members have distinct cardinalities, so listing the members by
+increasing cardinality gives a strictly increasing sequence.
+Conversely the image of any such sequence has exactly $r$ elements.
+In either description the same $C$ must contain every member.
+Thus each candidate family passes the two tests together or fails
+both. In the verification supplement, \src{checks/Unindexed.lean\#L11}{Review.coverage_iff}
+proves this for each family, and \src{checks/Unindexed.lean\#L70}{Review.unindexed_eq} then
+identifies the two minima for every $r,n$. Both arguments use
+Mathlib alone.
+
+The formal proof
+of the upper bound passes through the word-cover statement
+\src{proof/Outer.lean\#L48}{Outer.all_flags}. For each family, \src{checks/WeakFlags.lean\#L9}{Review.strict_iff_weak}
+shows that repeated cuts do not change the covering condition.
+For permutations, \src{checks/WeakFlags.lean\#L49}{Review.strict_iff_words} connects the exact
+word predicate to strict coverage, and \src{checks/WeakFlags.lean\#L66}{Review.coverage_range}
+verifies the boundary $r\le n+1$. The chain and permutation minima agree by
+\src{proof/FlagLimitChains.lean\#L56}{FlagLimit.chain_eq}. The final theorem is
+\src{proof/ExplicitRatio.lean\#L9}{FlagLimit.explicit_ratio}.
+
+For a formulation with no division, see \src{checks/FiniteBounds.lean\#L69}{Review.concrete_cover}.
+Fix $r\ge2$ and $\varepsilon>0$. For every sufficiently large $n$,
+it gives an admissible maximizing profile $a$ and a single family
+$\mathcal Q$ covering all $r$-flags, with
+\[
+ \binom{n}{a_0,\ldots,a_r}\ \le\ |\mathcal Q|\ \le\
+ (1+\varepsilon)\binom{n}{a_0,\ldots,a_r}.
+\]
+Indeed, take an attaining family of minimum size. The left inequality
+is~\eqref{eq:lower} and the right follows from convergence of the
+ratio and positivity of the maximum. This is an existence statement.
+It gives no algorithm for finding the family efficiently.
+
+\paragraph{Scope of verification.}
+Reproduction instructions accompany the
+\href{\repo/releases/tag/v1}{versioned proof sources}.
+The limit appears in \src{proof/ExplicitRatio.lean}{proof/ExplicitRatio.lean}.
+The supplement pins Lean 4.34.0 and the Mathlib revision.
+Its verification script compiles the proof, checks the axiom lists and
+replays project declarations against the imported libraries using the
+same kernel. The replay omits two generated partial helpers and
+checks that the verified safe declarations do not depend on them.
+
+The modules \src{checks/Question.lean}{checks/Question.lean} and
+\src{checks/Unindexed.lean}{checks/Unindexed.lean} state the ordered
+and unordered versions of the question without importing the proof.
+The declaration \src{checks/Seal.lean\#L5}{Review.certified} in
+\src{checks/Seal.lean}{checks/Seal.lean} requires both limits together.
+
+The dependencies of this combined statement were replayed locally with
+\href{https://github.com/digama0/lean4lean}{Lean4Lean} and the exported proof was checked
+with the Rust implementation
+\href{https://github.com/ammkrn/nanoda_lib}{Nanoda}.
+The combined statement uses only \lean{propext},
+\lean{Classical.choice} and \lean{Quot.sound} as axioms.
+These checks ran on the same computer.
+
+The mathematical interpretation of
+the formal statement, the correspondence of this exposition to the
+code, and the relation to earlier work call for separate review.
+In particular, the earlier-band estimates in
+Section~\ref{sec:central} suppress finite constants recorded in the
+source. A reader checking the proof should examine the averaging
+before marker conditioning, the construction of one law for all
+tiles in a partition, and the order of parameter choices.
+
+\subsection{Research process and use of AI}
+The author's research on representing patterns of action led to a
+question about choosing a ranking before learning which options are
+feasible. OpenAI Codex formulated this special case. Grouping options
+by score and taking cumulative unions from highest to lowest led
+to the chain-cover problem of Nagy and Patkós. The author directed
+the study of Question~4.1 and requested a machine-checkable proof.
+
+OpenAI Codex played a substantial role in devising the construction,
+developing the estimates and proofs in Sections~2--5, writing the
+Lean formalization and verification scripts, searching the literature,
+preparing references, and drafting and revising the manuscript.
+Anthropic Claude reviewed the statement and parts of an earlier
+argument. That review did not independently reproduce the Lean build
+or verify the central likelihood estimates.
+
+Finite computations helped identify obstacles. For instance, a
+product of chain pieces can miss the lowest ranks of a cell.
+The proof uses no numerical extrapolation. Independent human review
+remains pending.
+
+\begin{thebibliography}{9}
+\bibitem{graded}
+N. Beauchamp,
+\href{https://github.com/OneMoreCupOfCoffee/graded-chain-covers/releases/tag/v1}{\emph{Chain covers in powers of finite graded posets}},
+companion preprint (2026).
+
+\bibitem{btk}
+N.~G. de Bruijn, C. van Ebbenhorst Tengbergen and D. Kruyswijk,
+\href{https://pure.tue.nl/ws/files/4373475/597494.pdf}{On the set of divisors of a number},
+\emph{Nieuw Arch. Wiskunde} (2) \textbf{23} (1951), 191--193.
+
+\bibitem{kk}
+J. Kahn and P.~M. Kayll,
+\href{https://doi.org/10.1006/jcta.1997.2761}{Fractional v. integral covers in hypergraphs of bounded edge size},
+\emph{J. Combin. Theory Ser. A} \textbf{78} (1997), 199--235.
+
+\bibitem{lovasz}
+L. Lovász,
+\href{https://doi.org/10.1016/0012-365X(75)90058-8}{On the ratio of optimal integral and fractional covers},
+\emph{Discrete Math.} \textbf{13} (1975), 383--390.
+
+\bibitem{np}
+Z.~L. Nagy and B. Patkós, \emph{Chain Covers in the Boolean Lattice},
+\href{https://arxiv.org/abs/2606.29385v2}{arXiv:2606.29385v2} (2026),
+Conjecture 1.3, Theorem 1.4 and Question 4.1.
+\end{thebibliography}
+\end{document}

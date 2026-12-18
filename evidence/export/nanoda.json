@@ -1,0 +1,31 @@
+{
+  "export_file_path": "proof.ndjson",
+  "nat_extension": true,
+  "num_threads": 6,
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "pp_declars": [
+    "Review.coverSize",
+    "Review.largestLayer",
+    "Review.question",
+    "Review.unindexedSize",
+    "Review.unindexedQuestion",
+    "Review.coverage_iff",
+    "Dasef.FlagLimit.explicit_ratio",
+    "Review.certified"
+  ],
+  "pp_options": {
+    "proofs": false,
+    "width": 110
+  },
+  "pp_output_path": "readback.txt",
+  "pp_to_stdout": false,
+  "print_success_message": true,
+  "stack_size_bytes": 67108864,
+  "string_extension": true,
+  "unpermitted_axiom_hard_error": true,
+  "use_stdin": false
+}

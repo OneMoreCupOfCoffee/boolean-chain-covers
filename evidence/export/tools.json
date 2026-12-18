@@ -1,0 +1,19 @@
+{
+  "binaries": {
+    "lean.exe": "a8040e2cab341c12116ab591fed9f761816f5f6b08554f6cc1680e86dfbba0a2",
+    "lean4export.exe": "f92313f73c9e1d421cf1517664152c2550c4a58c6351fa0618341ca97375a6e8",
+    "nanoda_bin.exe": "bad563e13c8e777e5162d2df42f796a404353c9353feb95b240f310c30683c43",
+    "sealcheck.exe": "ce06b1c29f1930318f8a22438579a6a6c579139c039ba992501686c5094acd91"
+  },
+  "revisions": {
+    "exporter": "076e8e57707e813375e8f9da8bf989799ace9680",
+    "lean4lean": "0048ed71e784ecb5344de3c056cc415e8564f016",
+    "nanoda": "7aa17cf6d5aca6a298db935f5a317076db2d1e25"
+  },
+  "source": {
+    "Driver.lean": "8e834783c973f04bd99dc670a81f24ed64b89b54ee414affad6f3d4afd6f3768",
+    "Question.lean": "0ea261dd2aa23d30db2c3418f5fa4cbf1440fdabd000ce116fe8762638e72f13",
+    "Seal.lean": "23cf38c2b912165c5fbc1006193834b519a8f842540c23d024bdde39191387fb",
+    "Unindexed.lean": "7949a76ec37533b6d8d760dab8b22bc85b4383b8044c90ccbee5f39d2d6f3b67"
+  }
+}
